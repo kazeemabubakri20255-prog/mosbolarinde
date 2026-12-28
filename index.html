@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mosbolarinde filling stations</title>
-<meta name="claude:search" content="Website for a family of three filling stations in Ibadan, Sotubo and Sagamu. A realistic 3D forecourt fills the screen, by day or night, and the camera moves past the pumps, price board, shop and tanker as you scroll. Visitors check prices, plan fuel for a trip or generator, find the nearest station and write a bulk order. Also called a petrol station or gas station website.">
+<meta name="claude:search" content="Website for a family of three filling stations in Ibadan, Sotubo and Sagamu. A realistic 3D forecourt fills the screen, by day or night, and the camera moves past the pumps, price board, shop and tanker as you scroll. Visitors check prices, watch a trip drive itself on a live map, size fuel for a generator, find the nearest station and write a bulk order. Also called a petrol station or gas station website.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 0 58 58'%3E%3Cpath d='M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z' fill='%230b4fb0'/%3E%3Cpath d='M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z' fill='%23c4183f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,7 +85,7 @@ button,input,select{font:inherit;color:inherit}
 <header class="bar" id="bar">
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</a>
-    <a href="#prices">Prices</a><a href="#plan">Fuel planner</a><a href="#stations">Stations</a><a href="#supply">Bulk supply</a>
+    <a href="#prices">Prices</a><a href="#plan">Trip map</a><a href="#stations">Stations</a><a href="#supply">Bulk supply</a>
     <a class="btn" href="#supply">Order fuel</a>
   </div>
 </header>
@@ -137,29 +137,80 @@ button,input,select{font:inherit;color:inherit}
 </section>
 
 <style>
+.trip{position:relative;background:#dfe7ee}
+.trip .map{height:min(900px,calc(100svh - 72px));min-height:640px}
+.trip .map canvas{outline-offset:-3px}
+.drive{position:absolute;z-index:2;top:32px;left:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));width:368px;background:#fff;border-radius:18px;padding:26px 26px 28px}
+.drive h2{font-size:34px}
+.drive label{display:grid;gap:6px;font-weight:500;margin-top:16px}
+.drive .btn{width:100%;margin-top:20px}
+.drive .gps{display:block;margin:12px auto 0;min-height:44px;padding:0;border:0;background:none;font-weight:500;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+.drive .note{margin-top:4px;font-size:15px;color:var(--soft);text-align:center}
+.dock{position:absolute;z-index:2;right:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));left:calc(max(4vw,18px,calc((100vw - 1320px)/2 + 4vw)) + 392px);bottom:34px;background:var(--brand);color:#fff;border-radius:18px;padding:20px 26px 18px;transition:background .5s}
+.dock dl{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:10px 24px;margin:0}
+.dock dt{font-size:15px}
+.dock dd{margin:2px 0 0;font-size:clamp(22px,2vw,30px);line-height:1.15;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dock div.go{display:flex;align-items:center;gap:16px;margin-top:14px}
+.dock button{min-height:44px;padding:0 18px;border:1.5px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:500;cursor:pointer;flex:none}
+.dock button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.dock input{flex:1;height:44px;margin:0;accent-color:#fff}
+.dock :focus-visible{outline-color:#fff}
+.pass{position:absolute;z-index:3;top:32px;right:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));margin-right:52px;background:#fff;border-radius:14px;padding:16px 20px;border-left:0;max-width:300px;opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .35s;pointer-events:none}
+.pass.on{opacity:1;transform:none}
+.pass b{display:block;font-weight:600;font-size:19px}
+.pass span{color:var(--soft)}
+.car{will-change:transform}
+.pin{display:grid;justify-items:center;cursor:default}
+.pin span,.end{order:-1;margin-bottom:4px;background:#fff;color:var(--ink);font:500 14px/1.2 Geologica,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.pin:not(.on){opacity:.75}
+.end{background:var(--ink);color:#fff;margin:0}
+.end::after{content:"";position:absolute;left:50%;bottom:-6px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0;margin-left:-7px}
+.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);pointer-events:none}
+.trip.ready .wait{display:none}
+@media(max-width:1100px) and (min-width:901px){.dock dl{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+.drive{position:static;width:auto;border-radius:0;padding:56px max(4vw,18px) 28px}
+.trip .map{height:88svh;min-height:600px}.wait{top:auto;height:88svh}
+.dock{left:12px;right:12px;bottom:26px;padding:16px 18px 12px}
+.dock dl{grid-template-columns:repeat(2,1fr)}
+.dock dd{font-size:23px}.dock dt{font-size:14px}
+.dock div.go{gap:10px;margin-top:10px;flex-wrap:wrap}.dock input{order:3;flex-basis:100%;height:32px}
+.pass{top:auto;bottom:260px;left:12px;right:12px;margin:0;max-width:none}
+}
+</style>
+<section class="trip" id="plan">
+  <form class="drive" id="trip">
+    <h2>Plan your trip</h2>
+    <label>From<select class="field" id="from"></select></label>
+    <label>To<select class="field" id="to"></select></label>
+    <label>Vehicle<select class="field" id="ride"><option value="small">Small car</option><option value="big">Big car or SUV</option><option value="bus">Danfo or minibus</option><option value="truck">Truck</option></select></label>
+    <button class="btn" type="button" id="drive">Start the trip</button>
+    <button class="gps" type="button" id="gps">Track my real trip</button>
+    <p class="note" id="gps-note" role="status"></p>
+  </form>
+  <div class="map" id="map"></div>
+  <p class="wait" id="wait">Loading the map…</p>
+  <div class="pass" id="pass" role="status"><b></b><span></span></div>
+  <div class="dock" id="dock" hidden>
+    <dl>
+      <div><dt id="d-when">Arrive by</dt><dd id="d-eta"></dd></div>
+      <div><dt>Time left</dt><dd id="d-left"></dd></div>
+      <div><dt>Distance left</dt><dd id="d-km"></dd></div>
+      <div><dt id="d-fuel">Fuel used</dt><dd id="d-used"></dd></div>
+    </dl>
+    <div class="go"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the trip"><button type="button" id="cam" aria-pressed="false">Whole road</button></div>
+  </div>
+</section>
+
+<style>
 .plan{background:color-mix(in srgb,var(--brand) 11%,#fff);padding-block:clamp(72px,8vw,120px);transition:background .5s}
 .plan .say{color:var(--soft);margin-top:16px;max-width:56ch}
-.tabs{display:inline-flex;gap:4px;margin-top:32px;padding:4px;border-radius:99px;background:#fff}
-.tabs button{min-height:46px;padding:0 24px;border:0;border-radius:99px;background:none;font-weight:500;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--brand);color:#fff}
 .pane{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);margin-top:36px;align-items:stretch}
-.pane[hidden]{display:none}
 .asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start}
 .asks label{display:grid;gap:8px;font-weight:500;align-content:start}
 .asks .full{grid-column:1/-1}
-.asks .tick{display:flex;align-items:center;gap:12px;min-height:44px}
-.asks .tick input{width:24px;height:24px;margin:0;accent-color:var(--brand)}
 .asks input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brand)}
 .asks output{color:var(--soft)}
-.road{grid-column:1/-1;position:relative;height:104px;margin:4px 0 8px}
-.road::before,.road i{content:"";position:absolute;top:48px;height:8px;border-radius:9px}
-.road::before{inset-inline:0;background:color-mix(in srgb,var(--brand) 24%,#fff)}
-.road i{background:var(--accent);transition:left .4s,width .4s}
-.road span{position:absolute;top:0;height:104px;display:flex;flex-direction:column;justify-content:space-between;transform:translateX(-50%);font-weight:500;font-size:16px}
-.road span::before{content:"";position:absolute;left:50%;top:42px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:5px solid var(--brand)}
-.road span.low{justify-content:flex-end}
-.road span:first-of-type{transform:none}.road span:first-of-type::before{left:10px}
-.road span:last-of-type{transform:translateX(-100%)}.road span:last-of-type::before{left:auto;right:0}
 .sum{background:var(--brand);color:#fff;border-radius:18px;padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;transition:background .5s}
 .sum b{font-size:clamp(54px,6.4vw,92px);line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .sum b small{font-size:.32em;letter-spacing:-.01em;margin-left:.3em;font-weight:500}
@@ -168,27 +219,13 @@ button,input,select{font:inherit;color:inherit}
 .sum .btn{margin-top:auto;align-self:flex-start;background:#fff;color:var(--ink)}
 .sum :focus-visible{outline-color:#fff}
 @media(max-width:900px){.pane{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.asks{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.tabs button{flex:1;padding:0 10px}.road span{font-size:15px}}
+@media(max-width:480px){.asks{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="plan" id="plan">
+<section class="plan" id="generator">
   <div class="wrap">
-    <h2>Know how much you need</h2>
-    <p class="say">Work it out before you leave home. Costs use the price at the station you picked.</p>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-trip" aria-controls="trip" aria-selected="true">A trip</button><button type="button" role="tab" id="tab-gen" aria-controls="gen" aria-selected="false">A generator</button></div>
-
-    <div class="pane" id="trip" role="tabpanel" aria-labelledby="tab-trip">
-      <div class="asks">
-        <div class="road" id="road" aria-hidden="true"></div>
-        <label>From<select class="field" id="from"></select></label>
-        <label>To<select class="field" id="to"></select></label>
-        <label id="km-box" hidden>Distance in km<input class="field" id="km" inputmode="numeric" autocomplete="off" value="50"></label>
-        <label>Vehicle<select class="field" id="ride"><option value="13">Small car</option><option value="8">Big car or SUV</option><option value="7">Danfo or minibus</option><option value="3">Truck</option></select></label>
-        <label class="tick full"><input type="checkbox" id="round" checked>Going and coming back</label>
-      </div>
-      <div class="sum" aria-live="polite"><b id="t-litres"></b><p id="t-cost"></p><p class="hint" id="t-hint"></p><button class="btn" type="button" id="t-fill">Fill it at the pump</button></div>
-    </div>
-
-    <div class="pane" id="gen" role="tabpanel" aria-labelledby="tab-gen" hidden>
+    <h2>Keep the generator running</h2>
+    <p class="say">See how much fuel to keep at home, in the shop or on site. Costs use the price at the station you picked.</p>
+    <div class="pane" id="gen">
       <div class="asks">
         <label class="full">Generator size<select class="field" id="kva"><option value="1.2">Small, 1.2 kVA</option><option value="2.5">Home, 2.5 kVA</option><option value="5">Big home, 5 kVA</option><option value="20" selected>Shop or office, 20 kVA</option><option value="60">Hotel or school, 60 kVA</option><option value="200">Factory, 200 kVA</option><option value="500">Large site, 500 kVA</option></select></label>
         <label class="full">Hours a day<input type="range" id="hours" min="1" max="24" value="8"><output id="hours-out"></output></label>
@@ -287,7 +324,7 @@ button,input,select{font:inherit;color:inherit}
   <div class="foot wrap">
     <div><span class="logo"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</span>
       <p>Mosbolarinde Concepts Nig. Ltd, RC 1359287</p></div>
-    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Fuel planner</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li></ul>
+    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Trip map</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li></ul>
     <p style="margin:0">At the pump: engine off, no smoking, no phone calls.</p>
   </div>
   <div class="draft"><div class="wrap">Preview for the owner. Prices are samples, phone numbers are still to come, and the station is a 3D model until we have photos.</div></div>
@@ -317,8 +354,8 @@ const stations = {
   },
 };
 
-// rough road distances along the Ikorodu to Ibadan route, in km from Ikorodu
-const towns = { Ikorodu: 0, Sotubo: 28, Sagamu: 37, Ibadan: 110 };
+// km per litre
+const thirst = { small: 13, big: 8, bus: 7, truck: 3 };
 
 const $ = id => document.getElementById(id);
 const num = s => Math.min(Number(String(s).replace(/\D/g, '')) || 0, 99999999);
@@ -330,21 +367,56 @@ function buys() {
   $('buys').textContent = `${litres.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} litres of ${$('kind').value.toLowerCase()}`;
 }
 const cash = n => `₦${fmt(Math.round(n / 50) * 50)}`;
-let trip = null, gen = null;
-function planTrip() {
-  const a = $('from').value, z = $('to').value, other = z === 'other';
-  $('km-box').hidden = !other;
-  const km = (other ? num($('km').value) : Math.abs(towns[a] - towns[z])) * ($('round').checked ? 2 : 1);
-  const fuel = $('ride').value === '3' ? 'Diesel' : 'Petrol';
-  const litres = km / $('ride').value, cost = litres * stations[current].prices[fuel];
-  trip = { litres, cost };
-  const lo = towns[a], hi = other ? lo : towns[z], far = towns.Ibadan;
-  const bar = $('road').querySelector('i');
-  bar.style.left = `${Math.min(lo, hi) / far * 100}%`;
-  bar.style.width = `${Math.abs(hi - lo) / far * 100}%`;
-  $('t-litres').innerHTML = `${litres.toFixed(1)}<small>litres</small>`;
-  $('t-cost').textContent = `About ${cash(cost)} of ${fuel.toLowerCase()}`;
-  $('t-hint').textContent = km ? `${fmt(km)} km in all. Traffic and a full load will use more.` : 'Pick two different places.';
+let gen = null, map = null, places = {}, mapWanted = false;
+const span = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.max(Math.round(m), 0)} min`;
+
+async function route() {
+  const from = $('from').value, to = $('to').value;
+  if (from === to) { $('gps-note').textContent = 'Choose two different places.'; return; }
+  $('gps-note').textContent = '';
+  const all = await (await fetch(`routes/${from}.json`)).json();
+  if (from !== $('from').value || to !== $('to').value) return;
+  const on = map.set(all[to], to, $('ride').value, places[to].name);
+  $('dock').hidden = false;
+  const n = on.filter(id => id !== from && id !== to).length;
+  $('gps-note').textContent = n ? `You'll pass ${n > 1 ? `${n} of our stations` : 'one of our stations'}.` : '';
+}
+function moved({ f, playing, live, km, min }) {
+  const left = min * (1 - f), ride = $('ride').value;
+  const price = stations[current].prices[ride === 'truck' ? 'Diesel' : 'Petrol'];
+  const used = km * f / thirst[ride], all = km / thirst[ride], started = f > 0 && f < 1;
+  $('d-when').textContent = f >= 1 ? 'You have arrived' : live || started ? 'Arrive by' : 'Leave now, arrive by';
+  $('d-eta').textContent = new Date(Date.now() + (live || !started ? left : min) * 60000).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true });
+  $('d-left').textContent = span(left);
+  $('d-km').textContent = `${(km * (1 - f)).toFixed(km > 100 ? 0 : 1)} km`;
+  $('d-fuel').textContent = started ? 'Fuel used so far' : 'Fuel for the trip';
+  $('d-used').textContent = `${(started ? used : all).toFixed(1)} L, ${cash((started ? used : all) * price)}`;
+  $('seek').value = f * 1000;
+  $('drive').textContent = playing ? 'Pause' : f >= 1 ? 'Drive it again' : f > 0 && !live ? 'Carry on' : 'Start the trip';
+  $('gps').textContent = live ? 'Stop tracking' : 'Track my real trip';
+}
+let passTimer = 0;
+function passing(id) {
+  const s = stations[id];
+  $('pass').querySelector('b').textContent = `Passing ${s.brand}, ${s.place}`;
+  $('pass').querySelector('span').textContent = `Petrol ₦${fmt(s.prices.Petrol)}, diesel ₦${fmt(s.prices.Diesel)} a litre`;
+  $('pass').classList.add('on');
+  clearTimeout(passTimer);
+  passTimer = setTimeout(() => $('pass').classList.remove('on'), 4500);
+}
+async function openMap() {
+  if (mapWanted) return;
+  mapWanted = true;
+  try {
+    const { createTrip } = await import('./trip.js');
+    map = await createTrip({ el: $('map'), places, colours: Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, s.colours])), onUpdate: moved, onPass: passing });
+    $('plan').classList.add('ready');
+    await route();
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => { if (!map.tracking && !map.playing) map.play(); }, 1800); } }, { threshold: .55 }).observe($('map'));
+  } catch (err) {
+    console.warn('map', err);
+    $('wait').textContent = "The map couldn't load. Check your internet connection and refresh the page.";
+  }
 }
 function planGen() {
   const kva = +$('kva').value, h = +$('hours').value, d = +$('days').value;
@@ -384,7 +456,6 @@ function pick(id) {
   $('o-station').value = id;
   view?.livery(s.livery, s.prices);
   buys();
-  planTrip();
   planGen();
   write();
 }
@@ -396,23 +467,44 @@ const rows = away => { $('rows').innerHTML = Object.entries(stations).sort(([a],
     <a class="btn" href="${s.map}" target="_blank" rel="noopener">Get directions</a>
   </article>`).join(''); };
 rows();
-const names = Object.keys(towns);
-$('from').innerHTML = names.map(t => `<option>${t}</option>`).join('');
-$('to').innerHTML = names.map(t => `<option${t === 'Ibadan' ? ' selected' : ''}>${t}</option>`).join('') + '<option value="other">Somewhere else</option>';
-$('road').innerHTML = '<i></i>' + names.map((t, i) => `<span class="${i % 2 ? '' : 'low'}" style="left:${towns[t] / towns.Ibadan * 100}%">${t}</span>`).join('');
 $('o-station').innerHTML = Object.entries(stations).map(([id, s]) => `<option value="${id}">${s.place} (${s.brand})</option>`).join('');
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => pick(b.dataset.go)));
 $('amount').addEventListener('input', e => { const n = num(e.target.value); e.target.value = n ? `₦${fmt(n)}` : ''; buys(); });
 $('kind').addEventListener('input', buys);
 $('fill').addEventListener('click', () => { const n = num($('amount').value); fillUp(n, n / stations[current].prices[$('kind').value]); });
-$('t-fill').addEventListener('click', () => fillUp(trip.cost, trip.litres));
-$('trip').addEventListener('input', planTrip);
+places = await (await fetch('places.json')).json();
+const options = pick => Object.entries(places).map(([id, p]) => `<option value="${id}"${id === pick ? ' selected' : ''}>${p.name}</option>`).join('');
+$('from').innerHTML = options('ikorodu');
+$('to').innerHTML = options('ibadan');
+for (const id of ['from', 'to']) $(id).addEventListener('input', () => map && route());
+$('ride').addEventListener('input', () => { if (map) { map.vehicle($('ride').value); map.seek($('seek').value / 1000); } });
+$('drive').addEventListener('click', () => {
+  if (!map) return openMap();
+  if (map.playing) return map.pause();
+  map.play();
+  if (innerWidth <= 900) $('map').scrollIntoView();
+});
+$('seek').addEventListener('input', e => map.seek(e.target.value / 1000));
+$('cam').addEventListener('click', () => {
+  const whole = $('cam').getAttribute('aria-pressed') !== 'true';
+  $('cam').setAttribute('aria-pressed', whole);
+  map.follow(!whole);
+});
+$('gps').addEventListener('click', () => {
+  if (!map) return;
+  if (map.tracking) { map.untrack(); map.seek($('seek').value / 1000); $('gps-note').textContent = ''; return; }
+  const sorry = () => { $('gps-note').textContent = "We couldn't get your location. Allow it for this site, then try again."; };
+  if (!navigator.geolocation) return sorry();
+  $('gps-note').textContent = 'Finding you…';
+  map.track(({ away, speed }) => {
+    $('gps-note').textContent = away > 2 ? `You're ${fmt(Math.round(away))} km from this road. Pick a starting place closer to you.`
+      : `On the road${speed > 5 ? ` at ${Math.round(speed)} km/h` : ''}. Your location stays on your phone.`;
+  }, sorry);
+});
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); openMap(); } }, { rootMargin: '900px' }).observe($('plan'));
 $('gen').addEventListener('input', planGen);
 $('g-order').addEventListener('click', () => { $('o-litres').value = fmt(gen.litres); $('o-fuel').value = gen.fuel; write(); $('supply').scrollIntoView(); });
-for (const id of ['trip', 'gen']) $(`tab-${id}`).addEventListener('click', () => {
-  for (const x of ['trip', 'gen']) { $(x).hidden = x !== id; $(`tab-${x}`).setAttribute('aria-selected', x === id); }
-});
 let dark = false;
 $('night').addEventListener('click', () => {
   dark = !dark;

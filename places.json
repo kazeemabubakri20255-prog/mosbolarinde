@@ -1,0 +1,14 @@
+{
+  "ikorodu": { "name": "Ikorodu", "at": [3.5105, 6.6194] },
+  "lagos-island": { "name": "Lagos Island", "at": [3.3947, 6.4541] },
+  "yaba": { "name": "Yaba", "at": [3.3792, 6.5095] },
+  "ikeja": { "name": "Ikeja", "at": [3.3515, 6.6018] },
+  "abeokuta": { "name": "Abeokuta", "at": [3.3619, 7.1475] },
+  "ijebu-ode": { "name": "Ijebu Ode", "at": [3.9165, 6.83] },
+  "ile-ife": { "name": "Ile-Ife", "at": [4.5521, 7.4905] },
+  "ore": { "name": "Ore", "at": [4.87, 6.75] },
+  "ilorin": { "name": "Ilorin", "at": [4.5421, 8.4966] },
+  "sotubo": { "name": "Mosbolarinde, Sotubo", "at": [3.5895, 6.80778], "station": true },
+  "sagamu": { "name": "Efunwape, Sagamu", "at": [3.64107, 6.84332], "station": true },
+  "ibadan": { "name": "Mosbolarinde, Ibadan", "at": [3.84582, 7.32568], "station": true }
+}
