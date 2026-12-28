@@ -75,8 +75,9 @@ function carSvg(kind) {
 const pin = c => `<svg width="34" height="48" viewBox="0 0 40 58" aria-hidden="true"><path d="M20 57C16 41 2 31 2 18a18 17 0 0 1 36 0C38 31 24 41 20 57Z" fill="${c[0]}" stroke="#fff" stroke-width="2.5"/><path d="M20 8c1 5 8 8 8 14a8 7.5 0 0 1-16 0c0-6 7-9 8-14Z" fill="#fff"/></svg>`;
 
 const script = src => new Promise((ok, no) => {
+  if (window.maplibregl) return ok();
   const s = document.createElement('script');
-  s.src = src; s.onload = ok; s.onerror = no;
+  s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('map script failed')); };
   document.head.append(s);
 });
 
@@ -89,7 +90,7 @@ const circle = ([x, y], km) => {
   return { type: 'Polygon', coordinates: [ring] };
 };
 
-export async function createTrip({ el, places, colours, onUpdate, onPass, onLive }) {
+export async function createTrip({ el, places, colours, onUpdate, onPass, onLive, onView }) {
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = `${MAPLIBRE}.css`;
   document.head.append(css);
@@ -101,7 +102,10 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
     cooperativeGestures: true, maxPitch: 72, fadeDuration: 0,
   });
   map.addControl(new gl.NavigationControl({ visualizePitch: true }), 'top-right');
-  await new Promise((ok, no) => { map.once('load', ok); setTimeout(() => no(new Error('map timed out')), 25000); });
+  // only the style has to arrive before the road can be drawn, the tiles fill in behind it
+  try {
+    await new Promise((ok, no) => { map.once('style.load', ok); setTimeout(() => no(new Error('map timed out')), 40000); });
+  } catch (err) { map.remove(); throw err; }
 
   const tint = {
     background: ['background-color', '#e3edd0'], park: ['fill-color', '#b5dc9a'], landcover_wood: ['fill-color', '#9ccf86'], landcover_grass: ['fill-color', '#c3e3a4'],
@@ -145,12 +149,15 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
   endEl.className = 'end';
   const end = new gl.Marker({ element: endEl, anchor: 'bottom' });
 
-  let road = null, f = 0, playing = false, follow = true, raf = 0, last = 0, head = 0, stops = [], watch = null, ease = 0;
+  let road = null, f = 0, playing = false, follow = true, wide = true, raf = 0, last = 0, head = 0, stops = [], watch = null, ease = 0;
   let fix = null, anchor = null, movedAt = 0, kmh = 0, beat = 0;
 
-  const pad = () => el.clientWidth > 700 ? { left: 60, right: 80, top: 90, bottom: 50 } : { left: 36, right: 50, top: 84, bottom: 30 };
+  // room for the pins, their names and the buttons on top of the map
+  const pad = () => el.clientWidth > 700 ? { left: 90, right: 100, top: 140, bottom: 44 } : { left: 92, right: 130, top: 138, bottom: 80 };
+  const view = v => { if (v !== wide) { wide = v; onView(v); } };
   const overview = (ms = 1400) => {
     if (!road) return;
+    view(true);
     const b = new gl.LngLatBounds();
     road.pts.forEach(p => b.extend(p));
     if (fix) b.extend(fix.at);
@@ -161,9 +168,9 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
   // the faster the car crosses the ground, the higher the camera sits
   const chaseZoom = () => clamp(Math.log2(78271 * 270 / (road.len * 1000 / (DRIVE_MS / 1000))), 10.8, 14);
 
-  function draw() {
+  function draw(dt = 16) {
     const p = road.at(f), ahead = road.at(f + clamp(1.2 / road.len, .002, .03));
-    if (f < .999) head += turn(head, bearing(p, ahead)) * (playing ? .12 : 1);
+    if (f < .999) head += turn(head, bearing(p, ahead)) * (playing ? 1 - .88 ** (dt / 16) : 1);
     car.setLngLat(p).setRotation(head);
     map.setPaintProperty('road-fill', 'line-gradient', ['step', ['line-progress'], '#c4183f', clamp(f, .0001, .9999), '#0b4fb0']);
     onUpdate({ f, playing, km: road.km, min: road.min });
@@ -177,15 +184,16 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
     last = now;
     f = Math.min(f + dt / DRIVE_MS, 1);
     if (f >= 1) playing = false;
-    draw();
+    draw(dt);
     if (follow && f < 1) {
+      const by = r => 1 - (1 - r) ** (dt / 16);
       ease = Math.min(ease + dt / 1600, 1);
       const k = 1 - (1 - ease) ** 3, c = map.getCenter(), to = car.getLngLat();
       map.jumpTo({
-        center: ease < 1 ? [c.lng + (to.lng - c.lng) * (.05 + k * .3), c.lat + (to.lat - c.lat) * (.05 + k * .3)] : to,
-        zoom: map.getZoom() + (chaseZoom() - map.getZoom()) * .05,
-        pitch: map.getPitch() + (64 - map.getPitch()) * .05,
-        bearing: map.getBearing() + turn(map.getBearing(), head) * .045,
+        center: ease < 1 ? [c.lng + (to.lng - c.lng) * by(.05 + k * .3), c.lat + (to.lat - c.lat) * by(.05 + k * .3)] : to,
+        zoom: map.getZoom() + (chaseZoom() - map.getZoom()) * by(.05),
+        pitch: map.getPitch() + (64 - map.getPitch()) * by(.05),
+        bearing: map.getBearing() + turn(map.getBearing(), head) * by(.045),
         padding: { left: 0, right: 0, top: el.clientHeight * .3, bottom: 0 },
       });
     }
@@ -247,6 +255,7 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
       if (f >= 1) { f = 0; stops.forEach(s => { s.done = false; }); }
       playing = true; ease = 0; last = performance.now();
       map.stop();
+      if (follow) view(false);
       raf ||= requestAnimationFrame(frame);
       draw();
     },
@@ -255,12 +264,13 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
       if (watch !== null) return;
       f = v;
       stops.forEach(s => { s.done = s.f <= f; });
-      if (!playing) { head = bearing(road.at(f), road.at(f + .004)); if (follow) map.easeTo({ center: road.at(f), duration: 200 }); }
+      if (!playing) { head = bearing(road.at(f), road.at(f + .004)); if (!wide) map.easeTo({ center: road.at(f), duration: 200 }); }
       draw();
     },
     follow(on) {
       follow = on; ease = 0;
       if (!on) return overview();
+      view(false);
       if (watch !== null) return fix && map.easeTo({ center: fix.at, zoom: 13.5, pitch: 0, bearing: 0, padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: 900 });
       if (!playing && road) map.easeTo({ center: road.at(f), zoom: chaseZoom(), pitch: 64, bearing: head, duration: 900 });
     },
@@ -270,7 +280,7 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
       fix = null; movedAt = 0; kmh = 0;
       watch = navigator.geolocation.watchPosition(p => {
         if (located(p)) ready(fix.at);
-        else { live(); if (follow && Date.now() - movedAt < 20000) map.easeTo({ center: fix.at, duration: 900 }); }
+        else { live(); if (follow && !wide && Date.now() - movedAt < 20000) map.easeTo({ center: fix.at, duration: 900 }); }
       }, e => { if (!fix) { api.stopLive(); failed(e); } }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
       beat = setInterval(live, 5000);
     },
@@ -285,9 +295,10 @@ export async function createTrip({ el, places, colours, onUpdate, onPass, onLive
       stops.forEach(s => { s.done = false; });
       if (road) { head = bearing(road.at(0), road.at(.01)); car.addTo(map); draw(); overview(); }
     },
+    get wide() { return wide; },
     get playing() { return playing; },
     get live() { return watch !== null; },
   };
-  new ResizeObserver(() => { map.resize(); if (road && !playing) overview(0); }).observe(el);
+  new ResizeObserver(() => { map.resize(); if (wide) overview(0); }).observe(el);
   return api;
 }

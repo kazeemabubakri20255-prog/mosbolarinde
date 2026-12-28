@@ -181,7 +181,7 @@ button,input,select{font:inherit;color:inherit}
 .pin{display:grid;justify-items:center;cursor:default}
 .pin span,.end{order:-1;margin-bottom:4px;background:#fff;color:var(--ink);font:500 14px/1.2 Geologica,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap}
 .pin.side span{position:absolute;right:calc(100% + 4px);top:8px;margin:0}
-.pin:not(.on){opacity:.75}
+.pin:not(.on){opacity:.75}.pin:not(.on) span{display:none}
 .end{background:var(--ink);color:#fff;margin:0}
 .end::after{content:"";position:absolute;left:50%;bottom:-6px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0;margin-left:-7px}
 .me{width:24px;height:24px;border-radius:50%;background:#1a73ff;border:4px solid #fff;box-shadow:0 1px 6px rgba(10,30,70,.5)}
@@ -225,7 +225,7 @@ button,input,select{font:inherit;color:inherit}
             <div><dt>Distance left</dt><dd id="d-km"></dd></div>
             <div><dt id="d-fuel">Fuel used</dt><dd id="d-used"></dd></div>
           </dl>
-          <div class="go"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the preview"><button type="button" id="cam" aria-pressed="false">Whole road</button></div>
+          <div class="go"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the preview"><button type="button" id="cam">Close up</button></div>
         </div>
       </div>
     </div>
@@ -482,7 +482,10 @@ function buys() {
 }
 const cash = n => `₦${fmt(Math.round(n / 50) * 50)}`;
 let gen = null, map = null, places = {}, mapWanted = false;
-const span = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.max(Math.round(m), 0)} min`;
+const span = t => {
+  const m = Math.max(Math.round(t), 0);
+  return [m >= 60 && `${Math.floor(m / 60)} h`, (m % 60 || !m) && `${m % 60} min`].filter(Boolean).join(' ');
+};
 
 const clock = m => new Date(Date.now() + m * 60000).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true });
 const petrolFor = km => {
@@ -490,10 +493,27 @@ const petrolFor = km => {
   return `${litres.toFixed(1)} L, ${cash(litres * stations[current].prices[ride === 'truck' ? 'Diesel' : 'Petrol'])}`;
 };
 
+const closest = (me, not) => Object.keys(places).filter(id => id !== not)
+  .sort((a, b) => apart(me.toReversed(), places[a].at.toReversed()) - apart(me.toReversed(), places[b].at.toReversed()))[0];
+let trip = { from: 'ikorodu', to: 'ibadan' }, here = null;
 async function route() {
+  // picking the same place twice turns the trip round
+  if ($('from').value === $('to').value) {
+    if (map.live) $('from').value = closest(here, $('to').value);
+    else if ($('from').value === trip.to) $('to').value = trip.from;
+    else $('from').value = trip.to;
+  }
   const from = $('from').value, to = $('to').value;
-  if (from === to) { $('gps-note').textContent = 'Choose two different places.'; return; }
-  const all = await (await fetch(`routes/${from}.json`)).json();
+  trip = { from, to };
+  let all;
+  try {
+    const res = await fetch(`routes/${from}.json`);
+    if (!res.ok) throw new Error(res.status);
+    all = await res.json();
+  } catch {
+    $('gps-note').textContent = "The road didn't load. Check your internet connection, then choose the place again.";
+    return;
+  }
   if (from !== $('from').value || to !== $('to').value) return;
   const on = map.set(all[to], to, $('ride').value, places[to].name);
   $('dock').hidden = false;
@@ -535,8 +555,6 @@ function mode(live) {
   $('m-preview').setAttribute('aria-pressed', !live);
   $('frame').classList.toggle('live', live);
   for (const id of ['from-box', 'drive', 'seek']) $(id).hidden = live;
-  $('cam').setAttribute('aria-pressed', false);
-  $('cam').textContent = 'Whole road';
   $('pass').classList.remove('on');
   if (!live) $('tag').textContent = 'Preview, not your location';
 }
@@ -556,8 +574,8 @@ function goLive() {
   $('dock').hidden = true;
   map.startLive(async me => {
     // start from the town closest to where they really are
-    const near = Object.keys(places).filter(id => id !== $('to').value).sort((a, b) => apart(me.toReversed(), places[a].at.toReversed()) - apart(me.toReversed(), places[b].at.toReversed()))[0];
-    $('from').value = near;
+    here = me;
+    $('from').value = closest(me, $('to').value);
     await route();
   }, sorry);
 }
@@ -573,14 +591,18 @@ function passing(id) {
 async function openMap() {
   if (mapWanted) return;
   mapWanted = true;
+  $('wait').textContent = 'Loading the map…';
+  $('drive').textContent = 'Play the preview';
   try {
     const { createTrip } = await import('./trip.js');
-    map = await createTrip({ el: $('map'), places, colours: Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, s.colours])), onUpdate: previewed, onLive: tracked, onPass: passing });
+    map = await createTrip({ el: $('map'), places, colours: Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, s.colours])), onUpdate: previewed, onLive: tracked, onPass: passing, onView: w => { $('cam').textContent = w ? 'Close up' : 'Whole road'; } });
     $('plan').classList.add('ready');
     await route();
   } catch (err) {
     console.warn('map', err);
-    $('wait').textContent = "The map couldn't load. Check your internet connection and refresh the page.";
+    mapWanted = false;
+    $('wait').textContent = "The map couldn't load. Check your internet connection, then try again.";
+    $('drive').textContent = 'Try the map again';
   }
 }
 let alarm = null;
@@ -674,10 +696,7 @@ $('m-live').addEventListener('click', goLive);
 $('m-preview').addEventListener('click', () => { if (map?.live) goPreview(); });
 $('seek').addEventListener('input', e => map.seek(e.target.value / 1000));
 $('cam').addEventListener('click', () => {
-  const whole = $('cam').getAttribute('aria-pressed') !== 'true';
-  $('cam').setAttribute('aria-pressed', whole);
-  $('cam').textContent = whole ? 'Close up' : 'Whole road';
-  map.follow(!whole);
+  map.follow(map.wide);
 });
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); openMap(); } }, { rootMargin: '900px' }).observe($('plan'));
 $('gen').addEventListener('input', planGen);
