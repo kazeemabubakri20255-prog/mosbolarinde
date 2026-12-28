@@ -136,7 +136,7 @@ button,input,select{font:inherit;color:inherit}
     </div></div></div>
     <div class="step" id="shop"><div class="wrap"><div class="card">
       <h2>Stop in while you fill up</h2>
-      <p>Engine oil and lubricants for your next service, and a Super Mart for drinks, snacks and what you forgot at home.</p>
+      <p id="shop-say">Engine oil and lubricants for your next service, and a Super Mart for drinks, snacks and what you forgot at home.</p>
       <ul><li>Ibadan <span>Lubricants, Super Mart</span></li><li>Sagamu <span>Lubrication, supermarket</span></li><li>Sotubo <span>To be confirmed</span></li></ul>
     </div></div></div>
     <div class="step" id="tanker"><div class="wrap"><div class="card">
@@ -381,18 +381,21 @@ button,input,select{font:inherit;color:inherit}
 const stations = {
   ibadan: {
     brand: 'Mosbolarinde', place: 'Ibadan', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [7.32568, 3.84582],
+    inside: 'Engine oil and lubricants for your next service, and a Super Mart for drinks, snacks and what you forgot at home.',
     address: 'Oleyo-Ibadan Road, Ibadan, Oyo State', hours: [8, 22],
     map: 'https://maps.google.com/maps?cid=3097192002214426630',
     prices: { Petrol: 1150, Diesel: 1600, Kerosene: 1950 }, whatsapp: '',
   },
   sotubo: {
-    brand: 'Mosbolarinde', place: 'Sotubo', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [6.80778, 3.5895],
+    brand: 'Mosbolarinde', place: 'Sotubo', livery: 'road', colours: ['#0b4fb0', '#c4183f'], at: [6.80778, 3.5895],
+    inside: 'We are still confirming what the Sotubo station offers besides fuel.',
     address: 'Sagamu Road, Sotubo, Ogijo, Ogun State', hours: [8, 22],
     map: 'https://www.google.com/maps/search/?api=1&query=Sotubo+Sagamu+Road+Ogijo+Ogun',
     prices: { Petrol: 1145, Diesel: 1595, Kerosene: 1950 }, whatsapp: '',
   },
   sagamu: {
     brand: 'Efunwape', place: 'Sagamu', livery: 'green', colours: ['#0a6148', '#d3202b'], at: [6.84332, 3.64107],
+    inside: 'Engine oil and lubricants for your next service, and a Super Mart for drinks, snacks and what you forgot at home.',
     address: '8 Baruwa Street, Sagamu, Ogun State', hours: [8, 22],
     map: 'https://maps.google.com/maps?cid=7597384206156815202',
     prices: { Petrol: 1140, Diesel: 1595, Kerosene: 1940 }, whatsapp: '',
@@ -629,6 +632,7 @@ function pick(id, changed) {
   document.documentElement.dataset.livery = s.livery;
   document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
   $('p-place').textContent = s.place;
+  $('shop-say').textContent = s.inside;
   board(changed);
   trend();
   $('o-station').value = id;

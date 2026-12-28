@@ -48,7 +48,7 @@ async function call(path, method = 'GET', data) {
 
 function paint(livery) {
   document.body.dataset.livery = livery;
-  for (const l of ['blue', 'green']) {
+  for (const l of ['blue', 'road', 'green']) {
     if (l === livery) $(`view-${l}`).src ||= `/img/forecourt-${l}-${light}.webp`;
     $(`view-${l}`).classList.toggle('on', l === livery);
   }
@@ -80,7 +80,7 @@ function hideCode() { $('code').textContent = ''; $('code').hidden = true; }
 function station(id) {
   at = id;
   sure = false;
-  paint(id === 'sagamu' ? 'green' : 'blue');
+  paint({ sotubo: 'road', sagamu: 'green' }[id] || 'blue');
   $('where').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
   tell($('told'), '');
   const s = live[id], d = draft(), owner = user.role === 'owner';

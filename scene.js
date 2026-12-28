@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { buildRoadside } from './roadside.js';
 
 const FONT = '/vendor/three/helvetiker_bold.typeface.json';
 
 const LIVERY = {
   blue: { main: '#0b4fb0', trim: '#c4183f', pump: '#ef7414', post: '#ead2a8', foot: '#0b4fb0', wall: '#efe3cc', name: 'MOSBOLARINDE', drop: '#c4183f' },
+  road: { main: '#0b4fb0', trim: '#c4183f', pump: '#f2b81e', post: '#f6f4ee', foot: '#0b4fb0', wall: '#f4ead6', name: 'MOSBOLARINDE', drop: '#c4183f' },
   green: { main: '#0a6148', trim: '#d3202b', pump: '#d3202b', post: '#f2f2ee', foot: '#d3202b', wall: '#41684f', name: 'Efunwape', drop: '#cbd63b' },
 };
 
@@ -118,6 +120,10 @@ export async function createStation(el, first) {
     roof: std('#6a3a2a', .7), roofDark: std('#33373b', .75), cream: std('#efe6d4', .85), storey: std('#3f6a50', .85),
   };
 
+  // everything Ibadan and Sagamu share, hidden when Sotubo is showing
+  const plain = new THREE.Group();
+  scene.add(plain);
+
   const box = (w, h, d, mat, x, y, z, r = 0, parent = scene) => {
     const geo = r ? new RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d);
     const m = new THREE.Mesh(geo, mat);
@@ -182,7 +188,7 @@ export async function createStation(el, first) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, -.5);
   floor.receiveShadow = true;
-  scene.add(floor);
+  plain.add(floor);
   box(40.3, .16, .3, M.kerb, 0, .02, 16.6);
 
   // contact shadows, cheap stand-in for ambient occlusion
@@ -195,29 +201,29 @@ export async function createStation(el, first) {
   };
 
   // perimeter wall
-  const wall = (w, d, x, z) => { box(w, 1.9, d, M.wall, x, .95, z); box(w + .04, .55, d + .04, M.main, x, .275, z); box(w + .1, .1, d + .1, M.kerb, x, 1.95, z); };
+  const wall = (w, d, x, z) => { box(w, 1.9, d, M.wall, x, .95, z, 0, plain); box(w + .04, .55, d + .04, M.main, x, .275, z, 0, plain); box(w + .1, .1, d + .1, M.kerb, x, 1.95, z, 0, plain); };
   wall(40, .22, 0, -17.4);
   wall(.22, 27, -19.9, -4);
   wall(.22, 24, 19.9, -5.4);
-  for (let x = -19; x <= 19; x += 4.75) { box(.42, 2.15, .42, M.wall, x, 1.07, -17.4); }
-  for (let z = -15; z <= 8; z += 4.6) { box(.42, 2.15, .42, M.wall, -19.9, 1.07, z); if (z < 6) box(.42, 2.15, .42, M.wall, 19.9, 1.07, z); }
+  for (let x = -19; x <= 19; x += 4.75) { box(.42, 2.15, .42, M.wall, x, 1.07, -17.4, 0, plain); }
+  for (let z = -15; z <= 8; z += 4.6) { box(.42, 2.15, .42, M.wall, -19.9, 1.07, z, 0, plain); if (z < 6) box(.42, 2.15, .42, M.wall, 19.9, 1.07, z, 0, plain); }
 
   // canopy
   const W = 17, D = 11, Y = 5.1, H = 1.15;
-  box(W - .3, .5, D - .3, M.soffit, 0, Y + .3, 0);
-  box(W, H, .18, M.main, 0, Y + H / 2, D / 2, .05); box(W, H, .18, M.main, 0, Y + H / 2, -D / 2, .05);
-  box(.18, H, D, M.main, W / 2, Y + H / 2, 0, .05); box(.18, H, D, M.main, -W / 2, Y + H / 2, 0, .05);
+  box(W - .3, .5, D - .3, M.soffit, 0, Y + .3, 0, 0, plain);
+  box(W, H, .18, M.main, 0, Y + H / 2, D / 2, .05, plain); box(W, H, .18, M.main, 0, Y + H / 2, -D / 2, .05, plain);
+  box(.18, H, D, M.main, W / 2, Y + H / 2, 0, .05, plain); box(.18, H, D, M.main, -W / 2, Y + H / 2, 0, .05, plain);
   for (const s of [1, -1]) {
-    box(W + .1, .17, .24, M.trim, 0, Y + .12, s * D / 2, .04); box(.24, .17, D + .1, M.trim, s * W / 2, Y + .12, 0, .04);
-    box(W + .08, .06, .3, M.white, 0, Y + H + .02, s * D / 2); box(.3, .06, D + .08, M.white, s * W / 2, Y + H + .02, 0);
+    box(W + .1, .17, .24, M.trim, 0, Y + .12, s * D / 2, .04, plain); box(.24, .17, D + .1, M.trim, s * W / 2, Y + .12, 0, .04, plain);
+    box(W + .08, .06, .3, M.white, 0, Y + H + .02, s * D / 2, 0, plain); box(.3, .06, D + .08, M.white, s * W / 2, Y + H + .02, 0, 0, plain);
   }
   const seam = std('#000', 1, 0, { transparent: true, opacity: .28 });
-  for (let x = -W / 2 + 2.12; x < W / 2 - .5; x += 2.12) { const m = box(.012, H - .22, .004, seam, x, Y + .68, D / 2 + .092); m.castShadow = false; }
-  for (let z = -D / 2 + 2.2; z < D / 2 - .5; z += 2.2) { const m = box(.004, H - .22, .012, seam, W / 2 + .092, Y + .68, z); m.castShadow = false; }
-  for (let x = -7.6; x <= 7.6; x += .95) { const m = box(.014, .006, D - .5, seam, x, Y + .048, 0); m.castShadow = false; }
+  for (let x = -W / 2 + 2.12; x < W / 2 - .5; x += 2.12) { const m = box(.012, H - .22, .004, seam, x, Y + .68, D / 2 + .092, 0, plain); m.castShadow = false; }
+  for (let z = -D / 2 + 2.2; z < D / 2 - .5; z += 2.2) { const m = box(.004, H - .22, .012, seam, W / 2 + .092, Y + .68, z, 0, plain); m.castShadow = false; }
+  for (let x = -7.6; x <= 7.6; x += .95) { const m = box(.014, .006, D - .5, seam, x, Y + .048, 0, 0, plain); m.castShadow = false; }
   for (const x of [-6.2, -2.1, 2.1, 6.2]) for (const z of [-3.3, 0, 3.3]) {
-    box(.78, .04, .78, M.frame, x, Y + .04, z, .015).castShadow = false;
-    box(.64, .02, .64, M.lamp, x, Y + .012, z).castShadow = false;
+    box(.78, .04, .78, M.frame, x, Y + .04, z, .015, plain).castShadow = false;
+    box(.64, .02, .64, M.lamp, x, Y + .012, z, 0, plain).castShadow = false;
   }
   const glow = [];
   for (const [x, z] of [[-4.2, 0], [4.2, 0]]) {
@@ -292,9 +298,9 @@ export async function createStation(el, first) {
     box(5.6, .2, 1.25, M.kerb, x, .1, z, .08);
     box(5.62, .09, 1.27, M.trim, x, .1, z, .04);
     contact(5.8, 1.4, x, z, .55);
-    box(.56, Y, .56, M.post, x, Y / 2, z, .03);
-    box(.6, 1.35, .6, M.foot, x, .87, z, .03);
-    box(.62, .07, .62, M.white, x, 1.57, z, .02);
+    box(.56, Y, .56, M.post, x, Y / 2, z, .03, plain);
+    box(.6, 1.35, .6, M.foot, x, .87, z, .03, plain);
+    box(.62, .07, .62, M.white, x, 1.57, z, .02, plain);
     pump(x - 1.35, z, 0, [0, 1]);
     pump(x + 1.35, z, 0, x < 0 ? [0] : [2]);
     for (const s of [1, -1]) {
@@ -322,7 +328,7 @@ export async function createStation(el, first) {
   });
   const Z = -12.2, SW = 15;
   const shop = new THREE.Group();
-  scene.add(shop);
+  plain.add(shop);
   const shell = std('#fff', .85);
   box(SW, 3.5, .25, shell, 0, 1.75, Z - 4.4, 0, shop);
   box(.3, 3.5, 4.6, shell, -SW / 2, 1.75, Z - 2.1, 0, shop); box(.3, 3.5, 4.6, shell, SW / 2, 1.75, Z - 2.1, 0, shop);
@@ -348,7 +354,6 @@ export async function createStation(el, first) {
   spill.position.set(0, 2.5, Z + 1.6);
   scene.add(spill);
   glow.push(spill);
-  contact(SW, 2, 0, Z + .3, .45);
 
   const letters = (text, size, depth, mat) => {
     const g = new THREE.Group(), em = size / font.data.resolution;
@@ -399,7 +404,7 @@ export async function createStation(el, first) {
   const dropGeo = new THREE.ExtrudeGeometry(drop, { depth: .06, bevelEnabled: true, bevelSize: .01, bevelThickness: .01, bevelSegments: 2, curveSegments: 24 });
   const dropMat = paint('#fff');
   const signs = {};
-  for (const [k, v] of Object.entries(LIVERY)) {
+  for (const [k, v] of Object.entries(LIVERY).filter(([k]) => k !== 'road')) {
     const s = signs[k] = new THREE.Group();
     const size = k === 'blue' ? .5 : .56;
     const make = () => {
@@ -425,9 +430,14 @@ export async function createStation(el, first) {
   totem.rotation.y = -.42;
   scene.add(totem);
   box(3, .28, 1.2, M.kerb, 0, .14, 0, .06, totem);
-  box(2.3, 6.3, .42, M.main, 0, 3.4, 0, .1, totem);
-  box(.1, 6.3, .46, M.trim, -1.16, 3.4, 0, .03, totem);
+  const pylon = new THREE.Group();
+  totem.add(pylon);
+  box(2.3, 6.3, .42, M.main, 0, 3.4, 0, .1, pylon);
+  box(.1, 6.3, .46, M.trim, -1.16, 3.4, 0, .03, pylon);
   contact(3, 1.3, TX, TZ, .55);
+  const roadside = buildRoadside({ M, box, cyl, std, canvas, speckle, blot, rnd, letters, dropGeo, dropMat, contact: () => {} });
+  scene.add(roadside.all);
+  totem.add(roadside.totem);
   const board = document.createElement('canvas');
   board.width = 1024; board.height = 2560;
   const boardMap = new THREE.CanvasTexture(board);
@@ -459,7 +469,8 @@ export async function createStation(el, first) {
       else { g.font = '700 150px Geologica'; g.fillText(p.toLocaleString('en-NG'), w - 66, y + 192); }
     });
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 78px Geologica';
-    g.fillText('Lubricants', w / 2, 2130); g.fillText('Super Mart', w / 2, 2250);
+    const foot = v === LIVERY.road ? ['Open every day', '8 am to 10 pm'] : ['Lubricants', 'Super Mart'];
+    foot.forEach((t, i) => g.fillText(t, w / 2, 2130 + i * 120));
     boardMap.needsUpdate = true;
   }
 
@@ -607,7 +618,11 @@ export async function createStation(el, first) {
     for (const k of ['main', 'trim', 'pump', 'post', 'foot', 'wall']) M[k].color.set(v[k]);
     dropMat.color.set(v.drop);
     shell.color.set(id === 'blue' ? '#f1e8d6' : '#477257');
-    for (const k in signs) signs[k].visible = plates[k].visible = k === id;
+    const road = id === 'road';
+    plain.visible = pylon.visible = !road;
+    roadside.all.visible = roadside.totem.visible = road;
+    for (const k in signs) signs[k].visible = k === id;
+    for (const k in plates) plates[k].visible = k === id;
     low.visible = id === 'blue'; high.visible = id === 'green';
     drawBoard(v, prices, stock);
     renderer.shadowMap.needsUpdate = true;
@@ -624,7 +639,7 @@ export async function createStation(el, first) {
     M.letter.emissiveIntensity = on ? 1.5 : .35;
     head.emissiveIntensity = on ? 3 : .4;
     boardFaces.forEach(m => { m.emissiveIntensity = on ? .85 : .28; });
-    inside.material.color.set(on ? '#fff' : '#fff2dc');
+    for (const m of [inside, roadside.inside]) m.material.color.set(on ? '#fff' : '#fff2dc');
     wake();
   }
 

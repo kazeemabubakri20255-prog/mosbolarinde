@@ -4,6 +4,7 @@ Website for the Ibadan, Sotubo and Sagamu stations. Static pages plus a few Verc
 
 - `index.html` holds the page, styles and the `stations` block (sample prices, addresses, hours)
 - `scene.js` is the 3D forecourt, built with three.js
+- `roadside.js` is the Sotubo building: arched canopy, office, water tower
 - `trip.js` is the live trip map, using MapLibre and OpenFreeMap
 - `places.json` and `routes/` hold the towns and the road routes between them. `node scripts/routes.mjs` rebuilds the routes
 - `manage.html`, `manage.css` and `manage.js` are where the owner changes prices and staff mark fuel as available, low or finished
