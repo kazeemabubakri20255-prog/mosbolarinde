@@ -1,7 +1,9 @@
-const PLACES = { ibadan: 'Ibadan', sotubo: 'Sotubo', sagamu: 'Sagamu' };
+import { COLUMNS, STATIONS, add, download, ledger, sum } from './ledger.js';
+
+const PLACES = STATIONS;
 const FUELS = ['Petrol', 'Diesel', 'Kerosene'];
 const WORDS = { yes: 'Available', low: 'Low', no: 'Finished' };
-const TABS = ['all', 'work', 'past', 'team', 'safe'];
+const TABS = ['all', 'work', 'book', 'past', 'team', 'safe'];
 const DOORS = ['wait', 'login', 'recover', 'setup', 'prices'];
 
 const $ = id => document.getElementById(id);
@@ -12,7 +14,7 @@ const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12
 const light = hour >= 7 && hour < 18 ? 'day' : 'dusk';
 
 const blank = () => ({ prices: {}, stock: {}, costs: {} });
-let user = null, live = {}, costs = {}, work = {}, at = 'ibadan', drafts = {}, sure = false;
+let user = null, live = {}, costs = {}, work = {}, book = null, leaf = 'every', at = 'ibadan', drafts = {}, sure = false;
 const draft = () => drafts[at] ??= blank();
 
 function el(tag, text, cls) {
@@ -50,16 +52,19 @@ function show(id) {
   document.body.classList.toggle('door', id !== 'prices');
 }
 function leave(why = '') {
-  user = null; live = {}; costs = {}; work = {}; drafts = {};
-  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps']) $(x).replaceChildren();
+  user = null; live = {}; costs = {}; work = {}; book = null; drafts = {};
+  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent']) $(x).replaceChildren();
   document.querySelectorAll('form').forEach(f => f.reset());
   hideCode();
   paint('blue');
+  document.body.classList.remove('wide');
   show('login');
   tell($('login').querySelector('.tell'), why, true);
 }
 function tab(id) {
   for (const t of TABS) { $(t).hidden = t !== id; $(`tab-${t}`).setAttribute('aria-selected', t === id); }
+  document.body.classList.toggle('wide', id === 'book');
+  if (id === 'book') books($('book-month').value);
   if (id !== 'safe') hideCode();
 }
 function hideCode() { $('code').textContent = ''; $('code').hidden = true; }
@@ -248,6 +253,7 @@ function shift() {
     const line = (a, b) => sum.append(el('span', a), el('span', b));
     for (const l of s.lines) for (const p of l.parts) line(`${l.name}, ${l.fuel.toLowerCase()}, ${lit(p.litres)} at ₦${fmt(p.price)}`, naira(Math.round(p.litres * p.price / 100)));
     line('Should have', naira(s.due)); line('Cash', naira(s.cash)); line('POS', naira(s.pos)); line('Transfer', naira(s.transfer));
+    if (s.out) line(`Paid out, ${s.why}`, naira(s.out));
     more.append(el('summary', 'See the details'), sum);
     li.append(what, el('span', gapWords(s.gap), gapClass(s.gap)));
     if (s.note) li.append(el('p', `Note: ${s.note}`, 'quote'));
@@ -273,6 +279,7 @@ function shift() {
   $('sums').replaceChildren(el('span'), ...Object.values(PLACES).map(p => el('span', p)),
     ...cells('Sold', l => el('b', lit(total(l, 'litres')))),
     ...cells('Should have', l => el('b', naira(total(l, 'due')))),
+    ...cells('Paid out', l => el('b', naira(total(l, 'out')))),
     ...cells('Received', l => el('b', naira(total(l, 'paid')))),
     // shortages and extras are never netted against each other
     ...cells('Shortage', l => { const n = l.reduce((sum, s) => sum + Math.min(s.gap, 0), 0); return el('b', n ? naira(n) : 'None', n ? 'no' : 'yes'); }));
@@ -289,7 +296,7 @@ function shift() {
     return li;
   }));
 }
-for (const n of ['cash', 'pos', 'transfer']) $('closing').elements[n].addEventListener('input', e => {
+for (const box of [...['cash', 'pos', 'transfer', 'out'].map(n => $('closing').elements[n]), $('spend').elements.amount]) box.addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 9);
   e.target.value = d ? `₦${fmt(Number(d))}` : '';
 });
@@ -304,15 +311,16 @@ $('closing').addEventListener('submit', async e => {
     if (bad) { bad.focus(); return tell(note, `Check ${p.name}, ${p.fuel.toLowerCase()}. ${bad.value.trim() ? 'This reading is lower than the one before it.' : 'One reading is missing.'}`, true); }
     lines.push({ id: p.id, at: p.at, close: meter(box.value), marks: marks.map(m => meter(m.value)) });
   }
+  if (money('out') && !f.why.value.trim()) { f.why.focus(); return tell(note, 'Say what the money was paid out for.', true); }
   if (!lines.length) return tell(note, 'Type the closing meter for at least one pump.', true);
   b.disabled = true;
   try {
-    const out = await call('shifts', 'POST', { station: at, lines, cash: money('cash'), pos: money('pos'), transfer: money('transfer'), note: f.note.value });
+    const out = await call('shifts', 'POST', { station: at, lines, cash: money('cash'), pos: money('pos'), transfer: money('transfer'), out: money('out'), why: f.why.value, note: f.note.value });
     Object.assign(work, out.stations);
     form.reset();
     shift();
     const s = out.shift;
-    tell(note, `Shift closed. ${lit(s.litres)} sold, ${naira(s.due)} expected, ${naira(s.paid)} received. ${gapWords(s.gap)}.`, s.gap < 0);
+    tell(note, `Shift closed. ${lit(s.litres)} sold, ${naira(s.due)} expected, ${naira(s.paid)} received${s.out ? `, ${naira(s.out)} paid out` : ''}. ${gapWords(s.gap)}.`, s.gap < 0);
   } catch (err) { if (user) tell(note, err.message, true); }
   b.disabled = false;
 });
@@ -326,6 +334,106 @@ $('pump').addEventListener('submit', async e => {
     await shifts();
     tell(note, 'Pump added.');
   } catch (err) { if (user) tell(note, err.message, true); }
+});
+
+const lagosDay = t => new Date(t + 3600000).toISOString().slice(0, 10);
+const KINDS = ['Repairs', 'Transport', 'Power', 'Levies and fees', 'Other'];
+const monthName = m => new Date(`${m}-01`).toLocaleDateString('en-NG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const choice = (value, text = value) => { const o = el('option', text); o.value = value; return o; };
+
+function shelf(mine, owner) {
+  const today = lagosDay(Date.now()), months = [];
+  for (let [y, m] = today.split('-').map(Number); (y > 2026 || m === 12) && months.length < 24; m === 1 ? (y--, m = 12) : m--) months.push(`${y}-${String(m).padStart(2, '0')}`);
+  $('book-month').replaceChildren(...months.map(m => choice(m, monthName(m))));
+  const f = $('spend').elements;
+  f.station.replaceChildren(...mine.map(id => choice(id, PLACES[id])));
+  f.kind.replaceChildren(...(owner ? ['Fuel bought', 'Salaries', ...KINDS] : KINDS).map(k => choice(k)));
+  f.day.max = f.day.value = today;
+  $('leaves').replaceChildren(...[...mine, ...mine.length > 1 ? ['every'] : []].map(id => {
+    const b = el('button', PLACES[id] ?? 'All three');
+    b.type = 'button'; b.dataset.id = id;
+    return b;
+  }));
+}
+async function books(month) {
+  tell($('book-told'), '');
+  try { book = await call(`books?month=${month}`); sheet(); }
+  catch (err) { if (user) tell($('book-told'), err.message, true); }
+}
+function sheet() {
+  const { month } = book, owner = user.role === 'owner', every = leaf === 'every', ids = every ? Object.keys(book.books) : [leaf], today = lagosDay(Date.now());
+  const made = ids.map(id => ledger(month, book.books[id]));
+  const days = Object.keys(made[0]).filter(d => d <= today), rows = days.map(d => made.map(m => m[d]).reduce(add));
+  $('book-title').textContent = `${every ? 'All three stations' : PLACES[leaf]}, ${monthName(month)}`;
+  $('book-say').textContent = owner ? 'It fills itself from the shift closings and payments.' : 'Your own closings and payments.';
+  $('ledger').closest('.sheet').dataset.at = leaf;
+  $('leaves').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === leaf));
+
+  const line = (name, row, cls) => {
+    const tr = el('tr', null, cls), th = el('th', name);
+    th.scope = 'row';
+    tr.append(th, ...COLUMNS.map(([k, , kind]) => {
+      const v = row[k], text = kind ? (v / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 }) : `${v < 0 ? '−' : ''}${naira(v)}`;
+      return el('td', v ? text : '–', v ? v < 0 ? 'minus' : `c-${k}` : 'zero');
+    }));
+    return tr;
+  };
+  const head = el('thead'), top = el('tr'), body = el('tbody'), foot = el('tfoot');
+  top.append(...['Day', ...COLUMNS.map(c => c[1])].map(t => { const th = el('th', t); th.scope = 'col'; return th; }));
+  head.append(top);
+  if (every) body.append(...ids.map((id, i) => line(PLACES[id], sum(Object.values(made[i])), 'each')));
+  body.append(...days.map((d, i) => line(new Date(d).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), rows[i], d === today ? 'now' : '')));
+  foot.append(line('Total', sum(rows)));
+  $('ledger').replaceChildren(head, body, foot);
+  const cells = $('ledger').parentElement, now = body.querySelector('.now');
+  cells.scrollTop = !every && now ? now.offsetTop : 0;
+
+  const spent = ids.flatMap(id => book.books[id]).filter(e => e.type === 'out').sort((a, b) => b.day.localeCompare(a.day) || b.t - a.t);
+  $('spent').replaceChildren(...spent.length ? spent.map(e => {
+    const li = el('li', null, e.void ? 'void' : ''), what = el('div', e.note ? `${e.kind}: ${e.note}` : e.kind);
+    what.append(el('small', `${PLACES[e.station]}, ${new Date(e.day).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'UTC' })}, by ${e.who}${e.void ? `. Cancelled by ${e.void.who}` : ''}`));
+    li.append(what, el('b', naira(e.amount)));
+    if (owner && !e.void) {
+      const cut = el('button', 'Cancel', 'cut');
+      cut.type = 'button';
+      cut.addEventListener('click', async () => {
+        if (cut.dataset.sure !== '1') { cut.dataset.sure = '1'; cut.textContent = 'Press again to cancel'; return; }
+        try { book = await call('books', 'DELETE', { station: e.station, month, id: e.id }); sheet(); } catch (err) { cut.textContent = err.message; }
+      });
+      li.append(cut);
+    }
+    return li;
+  }) : [el('li', 'Nothing recorded yet.')]);
+}
+$('leaves').addEventListener('click', e => {
+  if (!e.target.dataset.id || !book) return;
+  leaf = e.target.dataset.id;
+  if (PLACES[leaf]) $('spend').elements.station.value = leaf;
+  sheet();
+});
+$('book-month').addEventListener('change', e => books(e.target.value));
+$('excel').addEventListener('click', () => {
+  if (!book) return;
+  const a = el('a'), who = user.role === 'owner' ? 'Stations' : PLACES[user.station];
+  a.href = URL.createObjectURL(download(book.month, book.books));
+  a.download = `${who} accounts ${monthName(book.month)}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+$('spend').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, note = form.querySelector('.tell'), b = form.querySelector('.btn'), f = form.elements;
+  tell(note, '');
+  b.disabled = true;
+  try {
+    book = await call('books', 'POST', { station: f.station.value, day: f.day.value, kind: f.kind.value, amount: Number(f.amount.value.replace(/\D/g, '')), note: f.note.value });
+    $('book-month').value = book.month;
+    if (leaf !== 'every') leaf = f.station.value;
+    f.amount.value = f.note.value = '';
+    sheet();
+    tell(note, 'Saved.');
+  } catch (err) { if (user) tell(note, err.message, true); }
+  b.disabled = false;
 });
 
 function backup(has) {
@@ -354,6 +462,9 @@ async function open(has = false) {
   $('me').value = user.name;
   work = (await call('shifts')).stations;
   if (owner) { await team(); grid(); backup(has); }
+  for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'book'].includes(t);
+  leaf = owner ? 'every' : user.station;
+  shelf(mine, owner);
   tab(owner ? 'all' : 'work');
   station(mine[0]);
   show('prices');
@@ -371,7 +482,7 @@ for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => tab(t));
 document.querySelector('.tabs').addEventListener('keydown', e => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = TABS.indexOf(document.activeElement.id.slice(4));
   if (!step || i < 0) return;
-  const next = TABS[(i + step + TABS.length) % TABS.length];
+  const seen = TABS.filter(t => !$(`tab-${t}`).hidden), next = seen[(seen.indexOf(TABS[i]) + step + seen.length) % seen.length];
   tab(next);
   $(`tab-${next}`).focus();
 });

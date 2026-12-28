@@ -22,6 +22,10 @@ Until then the site shows sample prices.
 
 The owner adds each pump with its current meter reading. Staff type the closing reading and count the money without seeing the expected amount, then the page shows any shortage. If the price changed during the shift it asks for the meter at each change. Only the owner can undo a closing, and only the newest one.
 
+## Accounts
+
+`api/books.js` keeps one book per station per month: every closing and every other payment. Cancelled entries stay in the book and stop counting. `ledger.js` turns a book into daily rows and `xlsx.js` writes the Excel file in the browser, with one sheet per station, one for all three with live formulas, and one listing every entry. Staff only see and download their own entries.
+
 ## Access
 
 The owner can change everything. Staff can only change fuel status at their own station. Passwords are stored as scrypt hashes, sessions last 7 days, sign-in attempts are limited, and each change is logged with who made it. Changing a password signs out every other device. The owner's recovery code is stored as a hash and works once.

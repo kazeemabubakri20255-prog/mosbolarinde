@@ -136,6 +136,9 @@ export async function readCosts() {
   for (const [k, v] of Object.entries(pairs(flat))) { const [s, f] = k.split(':'); if (out[s]) out[s][f] = Number(v); }
   return out;
 }
+export const lagosDay = t => new Date(t + 3600000).toISOString().slice(0, 10);
+export const bookKey = (station, day) => `book:${station}:${day.slice(0, 7)}`;
+
 export const pairs = flat => {
   const out = {};
   for (let i = 0; i < (flat?.length ?? 0); i += 2) out[flat[i]] = flat[i + 1];

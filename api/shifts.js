@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { STATIONS, body, fail, json, redis, route, tooMany, whoIs } from './_store.js';
+import { STATIONS, body, bookKey, fail, json, lagosDay, redis, route, tooMany, whoIs } from './_store.js';
 import { litres, measure, priceHistory, pricesSince, pumpsAt } from './_shift.js';
 
 const naira = v => Number.isInteger(v) && v >= 0 && v <= 500_000_000;
@@ -35,10 +35,12 @@ export const GET = route(async request => {
 export const POST = route(async request => {
   const user = await whoIs(request);
   if (!user) return fail(401, 'Sign in first.');
-  const { station, lines, cash, pos, transfer, note = '' } = await body(request);
+  const { station, lines, cash, pos, transfer, out = 0, why = '', note = '' } = await body(request);
   if (!STATIONS.includes(station)) return fail(400, 'Unknown station.');
   if (user.role !== 'owner' && user.station !== station) return fail(403, 'You can only close shifts at your own station.');
   if (![cash, pos, transfer].every(naira)) return fail(400, 'Check the cash, POS and transfer amounts.');
+  if (!naira(out)) return fail(400, 'Check the amount paid out.');
+  if (typeof why !== 'string' || why.length > 120 || (out && !why.trim())) return fail(400, 'Say what the money was paid out for.');
   if (typeof note !== 'string' || note.length > 200) return fail(400, 'Keep the note under 200 characters.');
   if (!Array.isArray(lines) || !lines.length || lines.length > 24 || new Set(lines.map(l => l?.id)).size !== lines.length) return fail(400, 'Fill in at least one pump.');
   if (await tooMany(`shift:${user.name}`, 40, 3600)) return fail(429, 'Too many tries. Wait an hour, then try again.');
@@ -58,10 +60,11 @@ export const POST = route(async request => {
       done.push({ id: pump.id, name: pump.name, fuel: pump.fuel, open: pump.meter, close, from: pump.at, parts: sold.parts, litres: sold.litres, due: sold.due });
     }
     const due = Math.round(done.reduce((sum, l) => sum + l.due, 0) / 100), paid = cash + pos + transfer;
-    const shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, gap: paid - due, note: note.trim() };
+    const shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, out, why: out ? why.trim() : '', gap: paid + out - due, note: note.trim() };
     await redis(
       ...done.map(l => ['HSET', 'pumps', l.id, JSON.stringify({ station, name: l.name, fuel: l.fuel, meter: l.close, at: now })]),
       ['LPUSH', `shifts:${station}`, JSON.stringify(shift)], ['LTRIM', `shifts:${station}`, 0, 999],
+      ['HSET', bookKey(station, lagosDay(now)), shift.id, JSON.stringify({ type: 'shift', ...shift })],
     );
     return json({ shift, stations: { [station]: await view(user, station) } }, 201);
   });
@@ -80,6 +83,7 @@ export const DELETE = route(async request => {
     await redis(
       ...last.lines.filter(l => here.has(l.id)).map(l => ['HSET', 'pumps', l.id, JSON.stringify({ station, name: l.name, fuel: l.fuel, meter: l.open, at: l.from })]),
       ['LPOP', `shifts:${station}`],
+      ['HSET', bookKey(station, lagosDay(last.t)), last.id, JSON.stringify({ type: 'shift', ...last, void: { who: user.name, t: Date.now() } })],
     );
     return json({ stations: { [station]: await view(user, station) } });
   });

@@ -117,7 +117,6 @@ header p{margin-top:8px;font-size:17px}
 #code{display:block;margin-top:14px;padding:16px 18px;border-radius:8px;background:#e3f0ff;font-size:clamp(18px,2vw,25px);font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
 
 body.door main{min-height:100vh;align-content:center}
-body.staff .tabs{display:none}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
 #today{margin-bottom:28px}
 #today .grid{margin-top:14px}
@@ -138,7 +137,54 @@ body.staff .tabs{display:none}
 .sum span:nth-child(even){text-align:right;font-weight:500}
 .quote{flex:1 1 100%;font-size:15px}
 
+/* accounts take the full width */
+body.wide .sign{display:none}
+body.wide .side{grid-column:1/-1}
+body.wide .where{visibility:hidden}
+body.wide main{max-width:1560px}
+body.wide .desk{margin-top:0}
+.booktop{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-bottom:18px}
+.booktop>div{flex:1 1 280px}
+.desk .booktop label{margin:0;flex:0 0 210px}
+.booktop .btn{width:auto;min-height:50px;background:#157a45}
+#book-told{margin:0 0 14px}
+.sheet{--tone:#0b4fb0;border:1px solid #c3cad6;border-radius:8px;overflow:hidden}
+.sheet[data-at=sagamu]{--tone:#0a6148}
+.sheet[data-at=every]{--tone:#1d2263}
+.cells{overflow:auto;max-height:min(66vh,620px);overscroll-behavior-x:contain}
+#ledger{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+#ledger th,#ledger td{padding:9px 8px;text-align:right;white-space:nowrap;border-right:1px solid #e3e7ee;border-bottom:1px solid #e3e7ee;background:#fff}
+#ledger thead th{position:sticky;top:0;z-index:2;background:var(--tone);color:#fff;font-weight:500;white-space:normal;line-height:1.25;vertical-align:bottom;border-color:rgba(255,255,255,.22);transition:background .3s}
+#ledger tr>:first-child{position:sticky;left:0;z-index:1;text-align:left;font-weight:500}
+#ledger thead tr>:first-child{z-index:3}
+#ledger tbody tr:hover>*{background:#f0f4fb}
+#ledger .now>*{background:#fff6dd}
+#ledger .zero{color:#6d778a}
+#ledger .c-short{color:var(--bad);font-weight:600}
+#ledger .c-over{color:var(--low);font-weight:600}
+#ledger .c-left{font-weight:600}
+#ledger .minus{color:var(--bad)}
+#ledger .each>*{background:#eef0fa}
+#ledger tfoot>tr>*{position:sticky;bottom:0;z-index:2;background:var(--cream);font-weight:600;border-top:2px solid var(--tone);border-bottom:0}
+#ledger tfoot tr>:first-child{z-index:3}
+.leaves{display:flex;gap:2px;padding:0 10px 8px;background:#e6e9f1;border-top:1px solid #c3cad6;overflow-x:auto}
+.leaves button{min-height:44px;padding:0 20px;border:0;border-radius:0 0 8px 8px;background:none;font-weight:500;color:var(--soft);white-space:nowrap}
+.leaves button:hover{color:var(--ink)}
+.leaves [aria-pressed=true]{background:#fff;color:var(--tone);box-shadow:inset 0 3px var(--tone)}
+.money{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:30px}
+.desk .money>#spend{border:0;margin:0;padding:0}
+.money .list{margin-top:14px;max-height:380px;overflow:auto}
+.list .void{color:var(--soft)}
+.list .void div,.list .void b{text-decoration:line-through}
+.list .void small{text-decoration:none}
+
 @media(max-width:940px){
+body.wide header{min-height:0}
+body.wide .where{display:none}
+body.wide main{max-width:none}
+.money{grid-template-columns:minmax(0,1fr);gap:28px}
+#ledger th,#ledger td{padding:8px 9px;font-size:14.5px}
+.leaves button{padding:0 14px}
 main{grid-template-columns:minmax(0,1fr);gap:26px;padding:18px 16px 40px;max-width:620px}
 .scene img{object-position:66% 0}
 .scene{height:62lvh}

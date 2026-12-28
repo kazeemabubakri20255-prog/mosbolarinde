@@ -63,6 +63,7 @@
       <div class="tabs" role="tablist" aria-label="Manager sections">
         <button type="button" role="tab" id="tab-all" aria-controls="all">All stations</button>
         <button type="button" role="tab" id="tab-work" aria-controls="work">Shifts</button>
+        <button type="button" role="tab" id="tab-book" aria-controls="book">Accounts</button>
         <button type="button" role="tab" id="tab-past" aria-controls="past">Changes</button>
         <button type="button" role="tab" id="tab-team" aria-controls="team">Staff</button>
         <button type="button" role="tab" id="tab-safe" aria-controls="safe">Security</button>
@@ -85,6 +86,10 @@
               <label>POS<input name="pos" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
               <label>Transfer<input name="transfer" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
             </div>
+            <div class="pair">
+              <label>Paid out of the cash<input name="out" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
+              <label>What it was for<input name="why" maxlength="120" autocomplete="off" placeholder="Generator oil"></label>
+            </div>
             <label>Note, if anything happened<input name="note" maxlength="200" autocomplete="off"></label>
             <button class="btn">Close this shift</button>
           </div>
@@ -102,6 +107,32 @@
           </div>
           <button class="btn">Add this pump</button><p class="tell" role="status"></p>
         </form>
+      </div>
+
+      <div role="tabpanel" id="book" aria-labelledby="tab-book" hidden>
+        <div class="booktop">
+          <div><h2 id="book-title"></h2><p id="book-say"></p></div>
+          <label>Month<select id="book-month"></select></label>
+          <button class="btn" type="button" id="excel">Download Excel</button>
+        </div>
+        <p class="tell" id="book-told" role="status"></p>
+        <div class="sheet"><div class="cells" tabindex="0" role="region" aria-labelledby="book-title"><table id="ledger"></table></div>
+          <div class="leaves" id="leaves" role="group" aria-label="Sheet"></div></div>
+        <div class="money">
+          <form id="spend">
+            <h2>Record other money out</h2>
+            <p>For anything not already paid out of the cash in a shift closing.</p>
+            <div class="pair">
+              <label>Station<select name="station"></select></label>
+              <label>Day<input name="day" type="date" required></label>
+              <label>What for<select name="kind"></select></label>
+              <label>Amount<input name="amount" inputmode="numeric" autocomplete="off" placeholder="₦0" required></label>
+            </div>
+            <label>Details<input name="note" maxlength="160" autocomplete="off"></label>
+            <button class="btn">Save this payment</button><p class="tell" role="status"></p>
+          </form>
+          <div><h2>Other money out this month</h2><ul class="list" id="spent"></ul></div>
+        </div>
       </div>
 
       <div role="tabpanel" id="past" aria-labelledby="tab-past" hidden><ul class="list" id="log"></ul></div>
