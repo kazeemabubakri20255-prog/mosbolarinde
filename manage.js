@@ -28,6 +28,14 @@ function tell(node, text, bad) {
   node.textContent = text;
 }
 
+function keep(blob, name) {
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 async function call(path, method = 'GET', data) {
   let res;
   try { res = await fetch(`/api/${path}`, { method, headers: data && { 'Content-Type': 'application/json' }, body: data && JSON.stringify(data) }); }
@@ -53,7 +61,7 @@ function show(id) {
 }
 function leave(why = '') {
   user = null; live = {}; costs = {}; work = {}; tanks = {}; book = null; drafts = {};
-  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent', 'drums', 'moves', 'warnings']) $(x).replaceChildren();
+  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent', 'drums', 'moves', 'warnings', 'files']) $(x).replaceChildren();
   document.querySelectorAll('form').forEach(f => f.reset());
   hideCode();
   paint('blue');
@@ -536,11 +544,7 @@ $('leaves').addEventListener('click', e => {
 $('book-month').addEventListener('change', e => books(e.target.value));
 $('excel').addEventListener('click', () => {
   if (!book) return;
-  const a = el('a'), who = user.role === 'owner' ? 'Stations' : PLACES[user.station];
-  a.href = URL.createObjectURL(download(book.month, book.books, book.stock));
-  a.download = `${who} accounts ${monthName(book.month)}.xlsx`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  keep(download(book.month, book.books, book.stock), `${user.role === 'owner' ? 'Stations' : PLACES[user.station]} accounts ${monthName(book.month)}.xlsx`);
 });
 $('spend').addEventListener('submit', async e => {
   e.preventDefault();
@@ -581,6 +585,56 @@ $('phone').addEventListener('submit', async e => {
   b.disabled = false;
 });
 
+const fileName = f => {
+  const day = new Date(f.name.slice(0, 10)).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return f.name.includes('by-hand') ? `${day}, made by you` : f.name.includes('before-restore') ? `${day}, before a restore` : `${day}, nightly`;
+};
+async function copies(out) {
+  try { out ??= await call('backup'); } catch (err) { return tell($('copies-told'), err.message, true); }
+  $('copy-now').disabled = !out.connected;
+  $('copies-say').textContent = !out.connected ? 'Backups are not connected yet.'
+    : 'A copy of all prices, shifts, tanks and accounts is kept every night after closing. Logins are not included.';
+  $('files').replaceChildren(...out.files.length ? out.files.map(f => {
+    const li = el('li'), what = el('div', fileName(f)), take = el('button', 'Download'), back = el('button', 'Restore', 'cut');
+    what.append(el('small', `Saved ${when(f.at)}, ${fmt(Math.max(Math.round(f.size / 1024), 1))} KB`));
+    take.type = back.type = 'button';
+    take.addEventListener('click', async () => {
+      try { keep(new Blob([JSON.stringify(await call(`backup?name=${f.name}`))], { type: 'application/json' }), `Stations backup ${f.name}.json`); }
+      catch (err) { tell($('copies-told'), err.message, true); }
+    });
+    back.addEventListener('click', () => {
+      if (li.querySelector('form')) return li.querySelector('form').remove();
+      const form = el('form'), label = el('label', 'Everything saved after this copy will be replaced. Type your password to go ahead.'), box = el('input'), go = el('button', 'Restore it', 'btn');
+      box.type = 'password'; box.required = true; box.autocomplete = 'current-password';
+      label.append(box);
+      form.append(label, go);
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        go.disabled = true;
+        try {
+          await call('backup', 'POST', { restore: f.name, password: box.value });
+          drafts = {};
+          const here = at;
+          await open(true);
+          station(here);
+          tab('safe');
+          tell($('copies-told'), 'Restored. A copy of how things were just before is in the list too.');
+        } catch (err) { if (user) { go.disabled = false; tell($('copies-told'), err.message, true); } }
+      });
+      li.append(form);
+      box.focus();
+    });
+    li.append(what, take, back);
+    return li;
+  }) : [el('li', 'No copies yet. The first one is made tonight.')]);
+}
+$('copy-now').addEventListener('click', async e => {
+  e.target.disabled = true;
+  tell($('copies-told'), '');
+  try { await copies(await call('backup', 'POST', {})); tell($('copies-told'), 'Backed up.'); }
+  catch (err) { if (user) { e.target.disabled = false; tell($('copies-told'), err.message, true); } }
+});
+
 function backup(has) {
   $('nudge').hidden = has;
   $('backup-say').textContent = has
@@ -606,7 +660,7 @@ async function open(has = false) {
   $('hello').textContent = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first[0].toUpperCase()}${first.slice(1)}`;
   $('me').value = user.name;
   [work, tanks] = (await Promise.all([call('shifts'), call('tanks')])).map(r => r.stations);
-  if (owner) { await team(); grid(); backup(has); }
+  if (owner) { await team(); grid(); backup(has); copies(); }
   for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'tank', 'book'].includes(t);
   leaf = owner ? 'every' : user.station;
   shelf(mine, owner);
@@ -652,7 +706,7 @@ submit('setup', 'setup', 'POST', enter);
 submit('recover', 'password', 'PUT', async out => { await enter(out); tab('safe'); reveal(out.code); });
 submit('add', 'staff', 'POST', (out, note) => { crew(out.staff); tell(note, 'Added. Give them their name and password yourself.'); });
 submit('change', 'password', 'POST', (out, note) => { $('me').value = user.name; tell(note, 'Password changed. Other devices have been signed out.'); });
-submit('backup', 'recovery', 'POST', out => reveal(out.code));
+submit('backup', 'password', 'PATCH', out => reveal(out.code));
 
 paint('blue');
 document.body.classList.add('door');

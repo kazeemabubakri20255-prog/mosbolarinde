@@ -21,6 +21,16 @@ export async function redis(...commands) {
   return (await res.json()).map(r => { if (r.error) throw new Error(r.error); return r.result; });
 }
 
+// all of it happens, or none of it
+export async function redisAll(commands) {
+  const res = await fetch(`${url()}/multi-exec`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token()}` }, body: JSON.stringify(commands),
+  });
+  const out = await res.json();
+  if (!res.ok || !Array.isArray(out)) throw new Error(`store ${res.status}`);
+  for (const r of out) if (r.error) throw new Error(r.error);
+}
+
 export const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
 });

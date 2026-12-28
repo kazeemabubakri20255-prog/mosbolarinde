@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "schedules": {
+    "nightly-backup": {
+      "schedule": "30 21 * * *",
+      "path": "/api/backup?nightly",
+      "requestMethod": "GET"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

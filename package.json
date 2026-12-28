@@ -2,5 +2,10 @@
   "name": "mosbolarinde",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" }
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
+  }
 }
