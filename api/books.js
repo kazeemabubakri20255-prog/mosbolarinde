@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { STATIONS, body, bookKey, fail, json, lagosDay, pairs, redis, route, tooMany, whoIs } from './_store.js';
+import { STATIONS, body, bookKey, fail, json, lagosDay, pairs, redis, route, stockKey, tooMany, whoIs } from './_store.js';
 
 const KINDS = ['Repairs', 'Transport', 'Power', 'Levies and fees', 'Other'];
 const OWNER_KINDS = ['Fuel bought', 'Salaries', ...KINDS];
@@ -18,12 +18,19 @@ async function month(user, which) {
   }));
 }
 
+// deliveries and measurements, for the owner's Excel file
+async function stock(which) {
+  const flat = await redis(...STATIONS.map(s => ['HGETALL', stockKey(s, which)]));
+  return Object.fromEntries(STATIONS.map((s, i) => [s, Object.values(pairs(flat[i])).map(v => JSON.parse(v)).sort((a, b) => a.t - b.t)]));
+}
+const reply = async (user, which, status) => json({ month: which, books: await month(user, which), ...(user.role === 'owner' && { stock: await stock(which) }) }, status);
+
 export const GET = route(async request => {
   const user = await whoIs(request);
   if (!user) return fail(401, 'Sign in first.');
   const which = new URL(request.url, 'http://x').searchParams.get('month') ?? lagosDay(Date.now()).slice(0, 7);
   if (!isMonth(which)) return fail(400, 'Choose a month.');
-  return json({ month: which, books: await month(user, which) });
+  return reply(user, which);
 });
 
 export const POST = route(async request => {
@@ -40,7 +47,7 @@ export const POST = route(async request => {
   if (await tooMany(`book:${user.name}`, 60, 3600)) return fail(429, 'Too many entries. Wait an hour, then try again.');
   const id = randomBytes(6).toString('hex');
   await redis(['HSET', bookKey(station, day), id, JSON.stringify({ type: 'out', id, t: now, day, station, kind, amount, note: note.trim(), who: user.name })]);
-  return json({ month: day.slice(0, 7), books: await month(user, day.slice(0, 7)) }, 201);
+  return reply(user, day.slice(0, 7), 201);
 });
 
 // a cancelled entry stays in the book, crossed out, and stops counting
@@ -53,5 +60,5 @@ export const DELETE = route(async request => {
   const entry = raw && JSON.parse(raw);
   if (!entry || entry.type !== 'out') return fail(404, 'That entry was not found.');
   if (!entry.void) await redis(['HSET', key, id, JSON.stringify({ ...entry, void: { who: user.name, t: Date.now() } })]);
-  return json({ month: which, books: await month(user, which) });
+  return reply(user, which);
 });

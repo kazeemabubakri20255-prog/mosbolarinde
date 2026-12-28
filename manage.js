@@ -3,7 +3,7 @@ import { COLUMNS, STATIONS, add, download, ledger, sum } from './ledger.js';
 const PLACES = STATIONS;
 const FUELS = ['Petrol', 'Diesel', 'Kerosene'];
 const WORDS = { yes: 'Available', low: 'Low', no: 'Finished' };
-const TABS = ['all', 'work', 'book', 'past', 'team', 'safe'];
+const TABS = ['all', 'work', 'tank', 'book', 'past', 'team', 'safe'];
 const DOORS = ['wait', 'login', 'recover', 'setup', 'prices'];
 
 const $ = id => document.getElementById(id);
@@ -14,7 +14,7 @@ const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12
 const light = hour >= 7 && hour < 18 ? 'day' : 'dusk';
 
 const blank = () => ({ prices: {}, stock: {}, costs: {} });
-let user = null, live = {}, costs = {}, work = {}, book = null, leaf = 'every', at = 'ibadan', drafts = {}, sure = false;
+let user = null, live = {}, costs = {}, work = {}, tanks = {}, book = null, leaf = 'every', at = 'ibadan', drafts = {}, sure = false;
 const draft = () => drafts[at] ??= blank();
 
 function el(tag, text, cls) {
@@ -52,8 +52,8 @@ function show(id) {
   document.body.classList.toggle('door', id !== 'prices');
 }
 function leave(why = '') {
-  user = null; live = {}; costs = {}; work = {}; book = null; drafts = {};
-  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent']) $(x).replaceChildren();
+  user = null; live = {}; costs = {}; work = {}; tanks = {}; book = null; drafts = {};
+  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent', 'drums', 'moves', 'warnings']) $(x).replaceChildren();
   document.querySelectorAll('form').forEach(f => f.reset());
   hideCode();
   paint('blue');
@@ -90,6 +90,7 @@ function station(id) {
   }).join('');
   ready();
   if (work[id]) shift();
+  if (tanks[id]) stock();
 }
 function ready() {
   const d = draft(), n = Object.values(d).reduce((sum, x) => sum + Object.keys(x).length, 0);
@@ -263,7 +264,7 @@ function shift() {
       undo.type = 'button';
       undo.addEventListener('click', async () => {
         if (undo.dataset.sure !== '1') { undo.dataset.sure = '1'; undo.textContent = 'Press again to undo it'; return; }
-        try { Object.assign(work, (await call('shifts', 'DELETE', { station: at, id: s.id })).stations); shift(); }
+        try { Object.assign(work, (await call('shifts', 'DELETE', { station: at, id: s.id })).stations); shift(); refill(); }
         catch (err) { undo.textContent = err.message; }
       });
       more.append(undo);
@@ -296,7 +297,7 @@ function shift() {
     return li;
   }));
 }
-for (const box of [...['cash', 'pos', 'transfer', 'out'].map(n => $('closing').elements[n]), $('spend').elements.amount]) box.addEventListener('input', e => {
+for (const box of [...['cash', 'pos', 'transfer', 'out'].map(n => $('closing').elements[n]), $('spend').elements.amount, $('fill').elements.paid]) box.addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 9);
   e.target.value = d ? `₦${fmt(Number(d))}` : '';
 });
@@ -319,6 +320,7 @@ $('closing').addEventListener('submit', async e => {
     Object.assign(work, out.stations);
     form.reset();
     shift();
+    refill();
     const s = out.shift;
     tell(note, `Shift closed. ${lit(s.litres)} sold, ${naira(s.due)} expected, ${naira(s.paid)} received${s.out ? `, ${naira(s.out)} paid out` : ''}. ${gapWords(s.gap)}.`, s.gap < 0);
   } catch (err) { if (user) tell(note, err.message, true); }
@@ -335,6 +337,125 @@ $('pump').addEventListener('submit', async e => {
     tell(note, 'Pump added.');
   } catch (err) { if (user) tell(note, err.message, true); }
 });
+
+const PAINT = { Petrol: ['#f2b233', '#d98a12'], Diesel: ['#c98a4b', '#8f5424'], Kerosene: ['#7cc0ea', '#3f8fc7'] };
+const svg = (tag, attrs, ...kids) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+};
+function drum(t) {
+  const [bright, deep] = PAINT[t.fuel], id = `t-${t.fuel}`, top = 22, tall = 92;
+  const y = n => top + tall * (1 - Math.min(Math.max(n / t.size, 0), 1)), shape = { x: 6, y: top, width: 228, height: tall, rx: 34 };
+  return svg('svg', { viewBox: '0 0 240 132', role: 'img', 'aria-label': `${t.fuel} tank, ${Math.max(Math.round(t.level / t.size * 100), 0)}% full` },
+    svg('defs', {}, svg('clipPath', { id: `${id}-c` }, svg('rect', shape)),
+      svg('linearGradient', { id: `${id}-f`, x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, 'stop-color': bright }), svg('stop', { offset: 1, 'stop-color': deep })),
+      svg('linearGradient', { id: `${id}-s`, x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: 0, 'stop-color': '#dfe4ec' }), svg('stop', { offset: .5, 'stop-color': '#f6f8fb' }), svg('stop', { offset: 1, 'stop-color': '#c9d0dc' }))),
+    svg('rect', { x: 52, y: 4, width: 26, height: 20, rx: 3, fill: '#8b96a8' }), svg('rect', { x: 46, y: 2, width: 38, height: 7, rx: 3, fill: '#5d6a80' }), svg('rect', { x: 176, y: 8, width: 8, height: 16, fill: '#8b96a8' }),
+    svg('g', { 'clip-path': `url(#${id}-c)` }, svg('rect', { ...shape, rx: 0, fill: `url(#${id}-s)` }),
+      svg('rect', { class: 'fuel', x: 0, y: y(t.level), width: 240, height: top + tall - y(t.level), fill: `url(#${id}-f)` }),
+      svg('rect', { x: 0, y: y(t.level), width: 240, height: 2.5, fill: '#fff', opacity: .55 }),
+      ...[70, 130, 190].map(x => svg('rect', { x, y: top, width: 1.5, height: tall, fill: '#14203a', opacity: .13 })),
+      svg('rect', { x: 0, y: top + 9, width: 240, height: 9, fill: '#fff', opacity: .3 }),
+      svg('line', { x1: 0, x2: 240, y1: y(t.low), y2: y(t.low), stroke: '#a30f31', 'stroke-width': 2, 'stroke-dasharray': '7 5' })),
+    svg('rect', { ...shape, fill: 'none', stroke: '#5d6a80', 'stroke-width': 3 }),
+    svg('path', { d: `M56 ${top + tall}l-7 14h28l-7-14zM170 ${top + tall}l-7 14h28l-7-14z`, fill: '#8b96a8' }));
+}
+const whole = n => `${n < 0 ? '−' : ''}${fmt(Math.round(Math.abs(n) / 100))} L`;
+function lasts(t) {
+  if (t.level <= 0) return 'Measure this tank';
+  if (!t.perDay) return '';
+  const days = t.level / t.perDay;
+  return days < 1 ? 'Less than a day left' : `About ${Math.floor(days)} ${days < 2 ? 'day' : 'days'} left`;
+}
+const movement = m => ({
+  start: () => `${m.fuel} tank set up with ${whole(m.litres)}`,
+  delivery: () => `${m.fuel} delivery, ${whole(m.litres)}`,
+  measure: () => `${m.fuel} measured, ${whole(m.litres)}`,
+})[m.type]();
+
+function stock() {
+  const owner = user.role === 'owner', { tanks: here, moves } = tanks[at], place = PLACES[at];
+  $('tank-at').textContent = `Tanks at ${place}`;
+  $('tank-say').textContent = here.length
+    ? owner ? 'Closing a shift takes the litres out. The red line is your warning level.' : 'Record each delivery, and measure the tanks when you are asked to.'
+    : owner ? 'Set up the first tank below.' : 'The owner has to set up the tanks first.';
+  $('drums').replaceChildren(...owner ? here.map(t => {
+    const box = el('div', null, 'drum'), left = lasts(t), cut = el('button', 'Remove');
+    cut.type = 'button';
+    cut.setAttribute('aria-label', `Remove the ${t.fuel.toLowerCase()} tank`);
+    cut.addEventListener('click', async () => {
+      if (cut.dataset.sure !== '1') { cut.dataset.sure = '1'; cut.textContent = 'Press again to remove'; return; }
+      try { Object.assign(tanks, (await call('tanks', 'DELETE', { station: at, fuel: t.fuel })).stations); stock(); } catch (err) { cut.textContent = err.message; }
+    });
+    box.append(drum(t), el('h3', t.fuel), el('b', whole(t.level)), el('p', `of ${whole(t.size)}`), ...left ? [el('p', left, t.level <= t.low ? 'low' : '')] : [], cut);
+    return box;
+  }) : []);
+  for (const f of ['fill', 'dip']) {
+    $(f).hidden = !here.length;
+    $(f).elements.fuel.replaceChildren(...here.map(t => choice(t.fuel)));
+    tell($(f).querySelector('.tell'), '');
+  }
+  $('fill-paid').hidden = $('drum').hidden = !owner;
+  $('moves-at').textContent = owner ? `Deliveries and measurements at ${place}` : 'What you recorded';
+  $('moves').replaceChildren(...moves.length ? moves.map(m => {
+    const li = el('li', null, m.void ? 'void' : ''), what = el('div', movement(m));
+    what.append(el('small', `${when(m.t)}, by ${m.who}${m.note ? `. ${m.note}` : ''}${m.void ? `. Cancelled by ${m.void.who}` : ''}`));
+    li.append(what);
+    if (m.type === 'delivery' && m.bill !== m.litres) li.append(el('span', m.litres < m.bill ? `${whole(m.bill - m.litres)} short of the waybill` : `${whole(m.litres - m.bill)} over the waybill`, m.litres < m.bill ? 'gap short' : 'gap over'));
+    if (m.gap !== undefined) li.append(el('span', m.gap < 0 ? `${whole(-m.gap)} missing` : m.gap ? `${whole(m.gap)} extra` : 'Exact', m.gap < 0 ? 'gap short' : m.gap ? 'gap over' : 'gap'));
+    if (owner && m.type === 'delivery' && !m.void) {
+      const cut = el('button', 'Cancel', 'cut');
+      cut.type = 'button';
+      cut.addEventListener('click', async () => {
+        if (cut.dataset.sure !== '1') { cut.dataset.sure = '1'; cut.textContent = 'Press again to cancel'; return; }
+        try { Object.assign(tanks, (await call('tanks', 'DELETE', { station: at, month: m.day.slice(0, 7), id: m.id })).stations); stock(); } catch (err) { cut.textContent = err.message; }
+      });
+      li.append(cut);
+    }
+    return li;
+  }) : [el('li', 'Nothing recorded yet.')]);
+  if (!owner) return;
+  known();
+  $('warnings').replaceChildren(...Object.entries(tanks).flatMap(([id, s]) => s.tanks.filter(t => t.level <= t.low).map(t => {
+    const b = el('button', null, 'alert warn');
+    b.type = 'button';
+    b.append(el('b', `${PLACES[id]} ${t.fuel.toLowerCase()} is running low`), `${whole(t.level)} in the tank. ${lasts(t)}`);
+    b.addEventListener('click', () => { station(id); tab('tank'); });
+    return b;
+  })));
+}
+// an existing tank only needs its size and warning level changed
+function known() {
+  const f = $('drum').elements, t = tanks[at].tanks.find(x => x.fuel === f.fuel.value);
+  $('drum-now').hidden = f.now.disabled = Boolean(t);
+  f.size.value = t ? fmt(t.size / 100) : '';
+  f.low.value = t ? fmt(t.low / 100) : '';
+}
+async function refill() {
+  try { Object.assign(tanks, (await call('tanks')).stations); stock(); } catch (err) { console.error(err); }
+}
+$('drum').elements.fuel.addEventListener('change', known);
+const pour = (id, data, done) => $(id).addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, note = form.querySelector('.tell'), b = form.querySelector('.btn'), f = form.elements, fuel = f.fuel.value;
+  tell(note, '');
+  b.disabled = true;
+  try {
+    const out = await call('tanks', 'POST', { station: at, fuel, ...data(f) });
+    Object.assign(tanks, out.stations);
+    form.reset();
+    stock();
+    f.fuel.value = fuel;
+    if (id === 'drum') known();
+    tell(note, done);
+  } catch (err) { if (user) tell(note, err.message, true); }
+  b.disabled = false;
+});
+pour('fill', f => ({ what: 'delivery', bill: meter(f.bill.value), litres: meter(f.litres.value), note: f.note.value, ...f.paid.value && { paid: Number(f.paid.value.replace(/\D/g, '')) } }), 'Delivery saved.');
+pour('dip', f => ({ what: 'measure', litres: meter(f.litres.value), note: f.note.value }), 'Measurement saved.');
+pour('drum', f => ({ what: 'tank', size: meter(f.size.value), low: meter(f.low.value), now: meter(f.now.value) }), 'Tank saved.');
 
 const lagosDay = t => new Date(t + 3600000).toISOString().slice(0, 10);
 const KINDS = ['Repairs', 'Transport', 'Power', 'Levies and fees', 'Other'];
@@ -415,7 +536,7 @@ $('book-month').addEventListener('change', e => books(e.target.value));
 $('excel').addEventListener('click', () => {
   if (!book) return;
   const a = el('a'), who = user.role === 'owner' ? 'Stations' : PLACES[user.station];
-  a.href = URL.createObjectURL(download(book.month, book.books));
+  a.href = URL.createObjectURL(download(book.month, book.books, book.stock));
   a.download = `${who} accounts ${monthName(book.month)}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -460,9 +581,9 @@ async function open(has = false) {
   const first = user.name.split('.')[0];
   $('hello').textContent = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first[0].toUpperCase()}${first.slice(1)}`;
   $('me').value = user.name;
-  work = (await call('shifts')).stations;
+  [work, tanks] = (await Promise.all([call('shifts'), call('tanks')])).map(r => r.stations);
   if (owner) { await team(); grid(); backup(has); }
-  for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'book'].includes(t);
+  for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'tank', 'book'].includes(t);
   leaf = owner ? 'every' : user.station;
   shelf(mine, owner);
   tab(owner ? 'all' : 'work');

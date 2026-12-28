@@ -63,6 +63,7 @@
       <div class="tabs" role="tablist" aria-label="Manager sections">
         <button type="button" role="tab" id="tab-all" aria-controls="all">All stations</button>
         <button type="button" role="tab" id="tab-work" aria-controls="work">Shifts</button>
+        <button type="button" role="tab" id="tab-tank" aria-controls="tank">Tanks</button>
         <button type="button" role="tab" id="tab-book" aria-controls="book">Accounts</button>
         <button type="button" role="tab" id="tab-past" aria-controls="past">Changes</button>
         <button type="button" role="tab" id="tab-team" aria-controls="team">Staff</button>
@@ -71,6 +72,7 @@
 
       <div role="tabpanel" id="all" aria-labelledby="tab-all">
         <button class="alert" type="button" id="nudge" hidden><b>Get your recovery code</b>It's the only way back in if you forget your password.</button>
+        <div id="warnings"></div>
         <div class="grid" id="grid"></div>
       </div>
 
@@ -106,6 +108,47 @@
             <label>Meter now, in litres<input name="meter" inputmode="decimal" autocomplete="off" required></label>
           </div>
           <button class="btn">Add this pump</button><p class="tell" role="status"></p>
+        </form>
+      </div>
+
+      <div role="tabpanel" id="tank" aria-labelledby="tab-tank" hidden>
+        <h2 id="tank-at"></h2>
+        <p id="tank-say"></p>
+        <div class="drums" id="drums"></div>
+        <form id="fill">
+          <h2>Record a delivery</h2>
+          <div class="three">
+            <label>Fuel<select name="fuel"></select></label>
+            <label>Litres on the waybill<input name="bill" inputmode="decimal" autocomplete="off" required></label>
+            <label>Litres that entered the tank<input name="litres" inputmode="decimal" autocomplete="off" required></label>
+          </div>
+          <div class="pair">
+            <label>Truck or supplier<input name="note" maxlength="160" autocomplete="off"></label>
+            <label id="fill-paid">What you paid, if you want it in Accounts<input name="paid" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
+          </div>
+          <button class="btn">Save this delivery</button><p class="tell" role="status"></p>
+        </form>
+        <form id="dip">
+          <h2>Measure a tank</h2>
+          <p>Close every pump's shift first, then type the litres from the dipstick.</p>
+          <div class="three">
+            <label>Fuel<select name="fuel"></select></label>
+            <label>Litres in the tank<input name="litres" inputmode="decimal" autocomplete="off" required></label>
+            <label>Note<input name="note" maxlength="160" autocomplete="off"></label>
+          </div>
+          <button class="btn">Save this measurement</button><p class="tell" role="status"></p>
+        </form>
+        <div class="moves"><h2 id="moves-at"></h2><ul class="list" id="moves"></ul></div>
+        <form id="drum" hidden>
+          <h2>Set up a tank</h2>
+          <p>If a station has two tanks for one fuel, add them together.</p>
+          <div class="pair">
+            <label>Fuel<select name="fuel"><option>Petrol</option><option>Diesel</option><option>Kerosene</option></select></label>
+            <label>Litres it holds when full<input name="size" inputmode="decimal" autocomplete="off" required></label>
+            <label id="drum-now">Litres in it now<input name="now" inputmode="decimal" autocomplete="off" required></label>
+            <label>Warn me when it drops to<input name="low" inputmode="decimal" autocomplete="off" required></label>
+          </div>
+          <button class="btn">Save this tank</button><p class="tell" role="status"></p>
         </form>
       </div>
 

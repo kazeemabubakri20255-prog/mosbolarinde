@@ -1,7 +1,19 @@
-import { FUELS, pairs, redis } from './_store.js';
+import { FUELS, fail, pairs, redis } from './_store.js';
 
 // meters are kept in hundredths of a litre so totals never drift
 export const litres = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) : null;
+
+// one change at a time per station, so two people can't use the same reading
+export async function alone(station, fn) {
+  const [got] = await redis(['SET', `lock:${station}`, '1', 'NX', 'EX', 15]);
+  if (!got) return fail(409, 'Someone else is saving at this station. Try again in a few seconds.');
+  try { return await fn(); } finally { await redis(['DEL', `lock:${station}`]); }
+}
+
+export async function tanksAt(station) {
+  const [tanks, levels] = (await redis(['HGETALL', 'tanks'], ['HGETALL', 'level'])).map(pairs);
+  return Object.fromEntries(FUELS.filter(f => tanks[`${station}:${f}`]).map(f => [f, { ...JSON.parse(tanks[`${station}:${f}`]), level: Number(levels[`${station}:${f}`] ?? 0) }]));
+}
 
 export async function pumpsAt(station) {
   const [flat] = await redis(['HGETALL', 'pumps']);

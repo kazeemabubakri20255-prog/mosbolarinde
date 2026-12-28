@@ -1,16 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { STATIONS, body, bookKey, fail, json, lagosDay, redis, route, tooMany, whoIs } from './_store.js';
-import { litres, measure, priceHistory, pricesSince, pumpsAt } from './_shift.js';
+import { alone, litres, measure, priceHistory, pricesSince, pumpsAt, tanksAt } from './_shift.js';
 
 const naira = v => Number.isInteger(v) && v >= 0 && v <= 500_000_000;
 const read = async (station, n) => (await redis(['LRANGE', `shifts:${station}`, 0, n - 1]))[0].map(s => JSON.parse(s));
-
-// one closing at a time per station, so two people can't use the same opening reading
-async function alone(station, fn) {
-  const [got] = await redis(['SET', `lock:${station}`, '1', 'NX', 'EX', 15]);
-  if (!got) return fail(409, 'Someone else is closing at this station. Try again in a few seconds.');
-  try { return await fn(); } finally { await redis(['DEL', `lock:${station}`]); }
-}
 
 async function view(user, station) {
   const [pumps, history] = await Promise.all([pumpsAt(station), priceHistory(station)]);
@@ -20,7 +13,7 @@ async function view(user, station) {
       const prices = pricesSince(history[p.fuel], p.at);
       return { id: p.id, name: p.name, fuel: p.fuel, open: p.meter / 100, at: p.at, priced: Boolean(prices), changes: prices?.changes ?? [] };
     }),
-    shifts: user.role === 'owner' ? shifts : shifts.filter(s => s.who === user.name).slice(0, 10),
+    shifts: user.role === 'owner' ? shifts : shifts.filter(s => s.who === user.name).slice(0, 10).map(({ drew, ...s }) => s),
   };
 }
 
@@ -60,11 +53,15 @@ export const POST = route(async request => {
       done.push({ id: pump.id, name: pump.name, fuel: pump.fuel, open: pump.meter, close, from: pump.at, parts: sold.parts, litres: sold.litres, due: sold.due });
     }
     const due = Math.round(done.reduce((sum, l) => sum + l.due, 0) / 100), paid = cash + pos + transfer;
-    const shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, out, why: out ? why.trim() : '', gap: paid + out - due, note: note.trim() };
+    // remembers which tanks it drew from, so undoing it refills the right ones
+    const tanks = await tanksAt(station), drew = {};
+    for (const l of done) if (tanks[l.fuel]) (drew[l.fuel] ??= { tank: tanks[l.fuel].id, litres: 0 }).litres += l.litres;
+    const shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, out, why: out ? why.trim() : '', gap: paid + out - due, note: note.trim(), drew };
     await redis(
       ...done.map(l => ['HSET', 'pumps', l.id, JSON.stringify({ station, name: l.name, fuel: l.fuel, meter: l.close, at: now })]),
       ['LPUSH', `shifts:${station}`, JSON.stringify(shift)], ['LTRIM', `shifts:${station}`, 0, 999],
       ['HSET', bookKey(station, lagosDay(now)), shift.id, JSON.stringify({ type: 'shift', ...shift })],
+      ...Object.entries(drew).map(([fuel, d]) => ['HINCRBY', 'level', `${station}:${fuel}`, -d.litres]),
     );
     return json({ shift, stations: { [station]: await view(user, station) } }, 201);
   });
@@ -79,11 +76,13 @@ export const DELETE = route(async request => {
   return alone(station, async () => {
     const [last] = await read(station, 1);
     if (!last || last.id !== id) return fail(409, 'Only the newest closing can be undone. Refresh the page.');
+    const tanks = await tanksAt(station);
     const here = new Set((await pumpsAt(station)).map(p => p.id));
     await redis(
       ...last.lines.filter(l => here.has(l.id)).map(l => ['HSET', 'pumps', l.id, JSON.stringify({ station, name: l.name, fuel: l.fuel, meter: l.open, at: l.from })]),
       ['LPOP', `shifts:${station}`],
       ['HSET', bookKey(station, lagosDay(last.t)), last.id, JSON.stringify({ type: 'shift', ...last, void: { who: user.name, t: Date.now() } })],
+      ...Object.entries(last.drew ?? {}).filter(([fuel, d]) => tanks[fuel]?.id === d.tank).map(([fuel, d]) => ['HINCRBY', 'level', `${station}:${fuel}`, d.litres]),
     );
     return json({ stations: { [station]: await view(user, station) } });
   });

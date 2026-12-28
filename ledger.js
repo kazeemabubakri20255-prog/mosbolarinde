@@ -37,7 +37,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const serial = day => Date.parse(day) / 86400000 + 25569;
 const FIRST = 4;
 
-export function download(month, books) {
+export function download(month, books, stock) {
   const ids = Object.keys(books), days = daysOf(month), last = FIRST + days.length - 1, end = last + 1;
   const title = new Date(`${month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const made = Object.fromEntries(ids.map(id => [id, ledger(month, books[id])]));
@@ -83,6 +83,18 @@ export function download(month, books) {
           : [text(e.kind), { v: 0, s: 'litres' }, ...Array.from({ length: 6 }, () => money(0)), money(e.amount), text(e.note)],
         text(e.void ? `Cancelled by ${e.void.who}` : 'Counted'),
       ]),
+    ],
+  });
+  if (stock) sheets.push({
+    name: 'Fuel stock', tone: 'indigo', freeze: [3, 1], widths: [15, 9, 12, 20, 12, 16, 15, 15, 15, 15, 17, 36, 26],
+    rows: [
+      [{ v: 'Deliveries and tank measurements', s: 'title' }], [{ v: `${title}. Fuel in litres. Difference is the tank against the waybill, or the dipstick against the records.`, s: 'soft' }],
+      ['Day', 'Time', 'Station', 'By', 'Fuel', 'What', 'On the waybill', 'Expected', 'Found', 'Difference', 'Paid', 'Details', 'Status'].map(v => ({ v, s: 'head' })),
+      ...ids.flatMap(id => stock[id] ?? []).sort((a, b) => a.t - b.t).map((m, i) => {
+        const r = i + 4, qty = (v, f) => ({ v: (v ?? 0) / 100, f, s: 'litres' }), base = m.type === 'delivery' ? m.bill : m.type === 'measure' ? m.expected : m.litres;
+        return [{ v: serial(m.day), s: 'date' }, text(time(m.t)), text(STATIONS[m.station]), text(m.who), text(m.fuel), text({ start: 'Tank set up', delivery: 'Delivery', measure: 'Measured' }[m.type]),
+          qty(m.bill), qty(m.expected), qty(m.litres), qty(m.litres - base, m.type === 'start' ? null : `I${r}-${m.type === 'delivery' ? 'G' : 'H'}${r}`), money(m.paid ?? 0), text(m.note), text(m.void ? `Cancelled by ${m.void.who}` : 'Counted')];
+      }),
     ],
   });
   return workbook(sheets);

@@ -80,6 +80,7 @@ header p{margin-top:8px;font-size:17px}
 .tabs button{min-height:50px;border:0;border-radius:8px 8px 0 0;background:none;padding:0 16px;font-weight:500;color:var(--soft);white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs [aria-selected=true]{background:#fff;color:var(--ink)}
+#fill,#dip{scroll-margin-top:20px}
 [role=tabpanel]{padding:24px 26px 28px}
 [role=tabpanel] p{color:var(--soft)}
 .grid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center}
@@ -136,6 +137,21 @@ body.door main{min-height:100vh;align-content:center}
 .sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:4px 0 10px;font-size:15px}
 .sum span:nth-child(even){text-align:right;font-weight:500}
 .quote{flex:1 1 100%;font-size:15px}
+
+.drums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 22px;margin-top:20px}
+.drums:empty{display:none}
+.drum svg{display:block;width:100%;height:auto}
+.drum h3{margin:12px 0 0;font-size:16px;font-weight:500}
+.drum b{display:block;font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.drum p{font-size:15px;margin:0}
+.drum p.low{color:var(--bad);font-weight:600}
+.drum button{min-height:44px;border:0;background:none;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.drum rect.fuel{transition:y .6s,height .6s}
+.moves{border-top:1px solid var(--line);margin-top:26px;padding-top:22px}
+.moves .list{margin-top:12px;max-height:420px;overflow:auto}
+.warn{background:#fbdfe3;color:#7d0b26;margin-bottom:12px}
+.warn:hover{background:#f8d0d7}
+#warnings:not(:empty){margin-bottom:22px}
 
 /* accounts take the full width */
 body.wide .sign{display:none}
