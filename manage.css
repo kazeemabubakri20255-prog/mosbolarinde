@@ -110,7 +110,7 @@ header p{margin-top:8px;font-size:17px}
 .desk label{display:grid;gap:6px;font-weight:500;font-size:15px;margin-top:14px;flex:1}
 .desk input,.desk select{width:100%;height:50px;border:1.5px solid #8b96a8;border-radius:8px;background:#fff;padding:0 12px;font-size:17px;font-weight:400}
 .desk form .btn{width:auto;margin-top:18px}
-.list form .btn{margin:0;min-height:50px}
+.list form .btn{margin:0;min-height:50px;border:0;background:var(--accent);color:#fff;flex:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .ask{display:flex;gap:14px;align-items:end}
 .desk .tell{margin-top:12px;color:var(--good)}
