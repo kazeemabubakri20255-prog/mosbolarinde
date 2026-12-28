@@ -1,4 +1,4 @@
-import { body, cleanName, fail, goodPassword, ipOf, json, redis, route, same, seal, signIn, tooMany } from './_store.js';
+import { body, cleanName, fail, goodPassword, ipOf, json, newMark, redis, route, same, seal, signIn, tooMany } from './_store.js';
 
 // creates the owner, once, for whoever holds SETUP_KEY
 export const POST = route(async request => {
@@ -8,9 +8,10 @@ export const POST = route(async request => {
   if (!same(key ?? '', process.env.SETUP_KEY)) return fail(401, 'That setup key is not right.');
   const user = cleanName(name);
   if (!user) return fail(400, 'Use 3 to 40 letters or numbers for the name.');
-  if (!goodPassword(password)) return fail(400, 'Use a password of at least 8 characters.');
+  if (!goodPassword(password)) return fail(400, 'Use a password of at least 10 characters.');
   const [won] = await redis(['SET', 'owner', user, 'NX']);
   if (!won) return fail(409, 'The owner has already been set up. Sign in instead.');
-  await redis(['HSET', 'users', user, JSON.stringify({ role: 'owner', pass: await seal(password) })]);
-  return json({ user: { name: user, role: 'owner' } }, 201, await signIn(user));
+  const mark = newMark();
+  await redis(['HSET', 'users', user, JSON.stringify({ role: 'owner', pass: await seal(password), mark })]);
+  return json({ user: { name: user, role: 'owner' } }, 201, await signIn(user, mark));
 });

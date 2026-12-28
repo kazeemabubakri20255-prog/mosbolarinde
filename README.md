@@ -6,7 +6,8 @@ Website for the Ibadan, Sotubo and Sagamu stations. Static pages plus a few Verc
 - `scene.js` is the 3D forecourt, built with three.js
 - `trip.js` is the live trip map, using MapLibre and OpenFreeMap
 - `places.json` and `routes/` hold the towns and the road routes between them. `node scripts/routes.mjs` rebuilds the routes
-- `manage.html` is where the owner changes prices and staff mark fuel as available, low or finished
+- `manage.html`, `manage.css` and `manage.js` are where the owner changes prices and staff mark fuel as available, low or finished
+- `vendor/` holds three.js and MapLibre, served from here so no outside script runs on the site
 - `api/` holds the functions behind it. Data lives in Upstash Redis
 
 ## Connecting the live system
@@ -19,7 +20,9 @@ Until then the site shows sample prices.
 
 ## Access
 
-The owner can change everything. Staff can only change fuel status at their own station. Passwords are stored as scrypt hashes, sessions last 7 days, sign-in attempts are limited, and each change is logged with who made it.
+The owner can change everything. Staff can only change fuel status at their own station. Passwords are stored as scrypt hashes, sessions last 7 days, sign-in attempts are limited, and each change is logged with who made it. Changing a password signs out every other device. The owner's recovery code is stored as a hash and works once.
+
+Cost prices are kept apart from the public prices and only sent to the owner.
 
 Run it locally with `npx serve .`
 

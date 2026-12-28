@@ -1,4 +1,4 @@
-const MAPLIBRE = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
+const MAPLIBRE = '/vendor/maplibre/maplibre-gl';
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const DRIVE_MS = 34000;
 

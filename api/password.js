@@ -1,0 +1,28 @@
+import { body, cleanName, fail, goodPassword, ipOf, json, newCode, opens, redis, route, setPassword, signIn, tooMany, useCode, whoIs } from './_store.js';
+
+const SHORT = 'Use a password of at least 10 characters.';
+
+// change it while signed in
+export const POST = route(async request => {
+  const user = await whoIs(request);
+  if (!user) return fail(401, 'Sign in first.');
+  const { current, password } = await body(request);
+  if (await tooMany(`check:${user.name}`, 8, 900)) return fail(429, 'Too many tries. Wait 15 minutes, then try again.');
+  const [raw] = await redis(['HGET', 'users', user.name]);
+  if (!await opens(current, JSON.parse(raw).pass)) return fail(403, 'Your current password is not right.');
+  if (!goodPassword(password)) return fail(400, SHORT);
+  if (password === current) return fail(400, 'Choose a password you are not using now.');
+  const mark = await setPassword(user.name, password);
+  return json({ user }, 200, await signIn(user.name, mark));
+});
+
+// forgotten: the owner's recovery code stands in for the old password
+export const PUT = route(async request => {
+  const { name, code, password } = await body(request);
+  if (await tooMany(`recover:${ipOf(request)}`, 8, 3600)) return fail(429, 'Too many tries. Wait an hour, then try again.');
+  if (!goodPassword(password)) return fail(400, SHORT);
+  const [owner] = await redis(['GET', 'owner']);
+  if (!owner || cleanName(name) !== owner || !await useCode(code)) return fail(401, 'That name or recovery code is not right.');
+  const mark = await setPassword(owner, password);
+  return json({ user: { name: owner, role: 'owner' }, code: await newCode() }, 200, await signIn(owner, mark));
+});

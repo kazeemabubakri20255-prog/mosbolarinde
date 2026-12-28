@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 
-const FONT = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json';
+const FONT = '/vendor/three/helvetiker_bold.typeface.json';
 
 const LIVERY = {
   blue: { main: '#0b4fb0', trim: '#c4183f', pump: '#ef7414', post: '#ead2a8', foot: '#0b4fb0', wall: '#efe3cc', name: 'MOSBOLARINDE', drop: '#c4183f' },

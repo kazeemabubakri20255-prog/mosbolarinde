@@ -44,7 +44,7 @@ export async function body(request) {
 }
 
 export const cleanName = v => { const n = String(v ?? '').trim().toLowerCase().replace(/\s+/g, '.'); return /^[a-z0-9._-]{3,40}$/.test(n) ? n : null; };
-export const goodPassword = v => typeof v === 'string' && v.length >= 8 && v.length <= 200;
+export const goodPassword = v => typeof v === 'string' && v.length >= 10 && v.length <= 200;
 
 export async function seal(password) {
   const salt = randomBytes(16);
@@ -60,6 +60,31 @@ export function same(a, b) {
   return timingSafeEqual(h(a), h(b));
 }
 
+export const newMark = () => randomBytes(9).toString('base64url');
+
+// saves a new password and signs every device out
+export async function setPassword(name, password) {
+  const [raw] = await redis(['HGET', 'users', name]);
+  const mark = newMark();
+  await redis(['HSET', 'users', name, JSON.stringify({ ...JSON.parse(raw), pass: await seal(password), mark })]);
+  return mark;
+}
+
+const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ0123456789';
+const codeHash = code => createHash('sha256').update(String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')).digest('hex');
+export async function newCode() {
+  const code = [...randomBytes(20)].map(b => LETTERS[b & 31]).join('').replace(/.{5}(?=.)/g, '$&-');
+  await redis(['SET', 'recovery', codeHash(code)]);
+  return code;
+}
+// a code works once: only the request that deletes it wins
+export async function useCode(code) {
+  const [saved] = await redis(['GET', 'recovery']);
+  if (!saved || !same(saved, codeHash(code))) return false;
+  const [gone] = await redis(['DEL', 'recovery']);
+  return gone === 1;
+}
+
 export const ipOf = request => (request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
 export async function tooMany(key, limit, seconds) {
   const [n] = await redis(['INCR', `try:${key}`], ['EXPIRE', `try:${key}`, seconds, 'NX']);
@@ -70,9 +95,10 @@ const sid = t => `sess:${createHash('sha256').update(t).digest('hex')}`;
 const cookieOf = request => (request.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 const setCookie = (value, age) => `${COOKIE}=${value}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`;
 
-export async function signIn(name) {
+// `mark` changes with the password, which ends every older session
+export async function signIn(name, mark = '') {
   const t = randomBytes(32).toString('base64url');
-  await redis(['SET', sid(t), name, 'EX', WEEK]);
+  await redis(['SET', sid(t), `${name}|${mark}`, 'EX', WEEK]);
   return { 'Set-Cookie': setCookie(t, WEEK) };
 }
 export async function signOut(request) {
@@ -83,12 +109,13 @@ export async function signOut(request) {
 export async function whoIs(request) {
   const t = cookieOf(request);
   if (!t) return null;
-  const [name] = await redis(['GET', sid(t)]);
-  if (!name) return null;
+  const [saved] = await redis(['GET', sid(t)]);
+  if (!saved) return null;
+  const [name, mark = ''] = saved.split('|');
   const [raw] = await redis(['HGET', 'users', name]);
   if (!raw) return null;
-  const { role, station } = JSON.parse(raw);
-  return { name, role, station };
+  const { role, station, mark: now = '' } = JSON.parse(raw);
+  return mark === now ? { name, role, station } : null;
 }
 
 export async function readLive() {
@@ -101,6 +128,12 @@ export async function readLive() {
     else if (what === 'stock') out[s].stock[f] = flat[i + 1];
     else if (f === 'at' || f === 'priceAt') out[s][f] = Number(flat[i + 1]);
   }
+  return out;
+}
+export async function readCosts() {
+  const [flat] = await redis(['HGETALL', 'cost']);
+  const out = Object.fromEntries(STATIONS.map(s => [s, {}]));
+  for (const [k, v] of Object.entries(pairs(flat))) { const [s, f] = k.split(':'); if (out[s]) out[s][f] = Number(v); }
   return out;
 }
 export const pairs = flat => {

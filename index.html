@@ -369,13 +369,13 @@ button,input,select{font:inherit;color:inherit}
   <div class="foot wrap">
     <div><span class="logo"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</span>
       <p>Mosbolarinde Concepts Nig. Ltd, RC 1359287</p></div>
-    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Trip map</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li><li><a href="/manage" rel="nofollow">Staff sign in</a></li></ul>
+    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Trip map</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li></ul>
     <p style="margin:0">At the pump: engine off, no smoking, no phone calls.</p>
   </div>
   <div class="draft"><div class="wrap">Preview for the owner. Prices are samples, phone numbers are still to come, and the station is a 3D model until we have photos.</div></div>
 </footer>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 <script type="module">
 // Edit this block when the real details come in. whatsapp: digits only, e.g. 2348012345678
 const stations = {
@@ -449,8 +449,13 @@ async function refresh() {
     const n = now.stations[id];
     if (!n?.at || n.at === s.at) continue;
     any = true;
-    for (const [f, p] of Object.entries(n.prices)) if (s.prices[f] !== p) { s.prices[f] = p; if (id === current) changed.push(f); }
-    Object.assign(s, { real: Object.keys(n.prices), stock: n.stock, at: n.at, confirmed: Boolean(n.priceAt) });
+    for (const [f, first] of Object.entries(s.sample ??= { ...s.prices })) {
+      const p = n.prices[f] ?? first;
+      if (s.prices[f] === p) continue;
+      s.prices[f] = p;
+      if (id === current) changed.push(f);
+    }
+    Object.assign(s, { real: Object.keys(n.prices), stock: n.stock, at: n.at, confirmed: Object.keys(n.prices).length > 0 });
   }
   if (!any) return board();
   rows(places_away);
