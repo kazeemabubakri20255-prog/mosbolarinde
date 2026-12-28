@@ -523,7 +523,7 @@ export async function createStation(el, first) {
   const cam = new THREE.PerspectiveCamera(40, 1, .3, 400);
   const eye = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), end = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const state = { at: 0, want: 0, yaw: 0, wantYaw: 0 };
-  let W2 = 1, H2 = 1, raf = 0;
+  let W2 = 1, H2 = 1, raf = 0, quality = 1, last = 0, slow = 0, seen = 0;
 
   function place() {
     const i = Math.min(Math.floor(state.at), STOPS.length - 2), k = state.at - i, e = k * k * (3 - 2 * k);
@@ -544,8 +544,24 @@ export async function createStation(el, first) {
     else cam.setViewOffset(W2, H2, 0, H2 * .17, W2, H2);
     cam.updateProjectionMatrix();
   }
-  function tick() {
+  // drop the resolution a step when a device can't keep up
+  function pace(now) {
+    const gap = now - last;
+    last = now;
+    if (gap > 200) return;
+    seen++;
+    if (gap > 24) slow++;
+    if (seen < 24) return;
+    if (slow > 10 && quality > .55) { quality *= .8; size(); }
+    seen = slow = 0;
+  }
+  function size() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, W2 < 700 ? 1.75 : 1.5) * quality);
+    renderer.setSize(W2, H2, false);
+  }
+  function tick(now) {
     raf = 0;
+    pace(now);
     state.at += (state.want - state.at) * .11;
     state.yaw += (state.wantYaw - state.yaw) * .14;
     const still = Math.abs(state.want - state.at) < .0006 && Math.abs(state.wantYaw - state.yaw) < .0006;
@@ -558,8 +574,7 @@ export async function createStation(el, first) {
 
   function resize() {
     W2 = el.clientWidth; H2 = el.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, W2 < 700 ? 1.75 : 1.5));
-    renderer.setSize(W2, H2, false);
+    size();
     wake();
   }
 
