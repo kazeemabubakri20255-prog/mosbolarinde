@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosbolarinde filling stations</title>
+<meta name="claude:search" content="Website for a family of three filling stations in Ibadan, Sotubo and Sagamu. A realistic 3D forecourt fills the screen, by day or night, and the camera moves past the pumps, price board, shop and tanker as you scroll. Visitors check prices, plan fuel for a trip or generator, find the nearest station and write a bulk order. Also called a petrol station or gas station website.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 0 58 58'%3E%3Cpath d='M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z' fill='%230b4fb0'/%3E%3Cpath d='M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z' fill='%23c4183f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#101a2c;--soft:#4a566b;--line:#d5dbe3;--brand:#0b4fb0;--brand-deep:#083a83;--accent:#c4183f}
+:root[data-livery=green]{--brand:#0a6148;--brand-deep:#064232;--accent:#d3202b}
+*,::before,::after{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.6 Geologica,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;letter-spacing:-.025em;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,4.4vw,60px)}
+p{margin:0;text-wrap:pretty}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1320px;margin-inline:auto;padding-inline:max(4vw,18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;border:0;border-radius:99px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;height:72px;margin-bottom:-72px;color:#fff;transition:background .3s,color .3s}
+.bar.on{background:#fff;color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:32px;height:100%}
+.bar a{text-decoration:none;font-weight:500;font-size:16px;min-height:44px;display:inline-flex;align-items:center}
+.bar a:not(.btn):hover{text-decoration:underline;text-underline-offset:6px}
+.bar .logo{margin-right:auto;gap:11px;font-size:21px;font-weight:600;letter-spacing:-.02em}
+.logo svg{width:22px;height:32px}
+.bar .btn{min-height:44px;padding:0 20px}
+@media(max-width:760px){.bar a:not(.logo):not(.btn){display:none}}
+
+.tour{position:relative;background:#5d86b5}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stage>*{position:absolute;inset:0;width:100%;height:100%}
+.stage img{object-fit:cover;object-position:68% 50%}
+.stage canvas{opacity:0;transition:opacity .8s;touch-action:pan-y;cursor:grab}
+.stage canvas.ready{opacity:1}
+.stage canvas:active{cursor:grabbing}
+.stage .shade{pointer-events:none;background:linear-gradient(90deg,rgba(9,34,84,.55),rgba(9,34,84,.18) 42%,transparent 58%),linear-gradient(rgba(9,34,84,.4),transparent 20%,transparent 62%,rgba(9,34,84,.45))}
+.steps{position:relative;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+.step{height:100vh;height:100svh;display:flex;align-items:center}
+.step{scroll-margin-top:-72px}
+.step>*{width:100%}
+.step a,.step button,.step input{pointer-events:auto}
+.step:first-child{align-items:flex-end;padding-bottom:clamp(28px,5vh,56px)}
+.step h1{color:#fff;font-size:clamp(40px,4.1vw,68px);max-width:17ch}
+.step .lead{color:#fff;font-size:clamp(17px,1.4vw,20px);max-width:52ch;margin-top:14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.pick button{min-height:48px;padding:0 22px;border:1.5px solid #fff;border-radius:99px;background:rgba(9,28,62,.25);color:#fff;font-weight:500;cursor:pointer}
+.pick button:hover{background:rgba(9,28,62,.5)}
+.pick button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.dusk{margin-top:12px;min-height:44px;padding:0;border:0;background:none;color:#fff;font-weight:500;text-decoration:underline;text-underline-offset:6px;cursor:pointer}
+.step :focus-visible{outline-color:#fff}.card :focus-visible{outline-color:var(--accent)}
+.card{background:#fff;border-radius:18px;padding:30px 30px 32px;max-width:430px;pointer-events:auto}
+.card h2{font-size:clamp(28px,2.7vw,38px)}
+.card p{margin-top:14px;color:var(--soft)}
+.card ul{list-style:none;margin:20px 0 0;padding:0}
+.card li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line);font-weight:500}
+.card li span{color:var(--soft);font-weight:400;text-align:right}
+.card li b{font-weight:600;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.card small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.card label{display:block;font-weight:500;margin:20px 0 8px}
+.spend{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.field{width:100%;height:52px;border:1.5px solid #8b96a8;border-radius:10px;background:#fff;padding:0 14px;font-size:17px}
+.buys{margin-top:14px!important;color:var(--ink)!important;font-size:18px;font-weight:500}
+@media(max-width:900px){
+.step{align-items:flex-end;padding-bottom:26px}
+.stage .shade{background:linear-gradient(rgba(9,34,84,.45),transparent 22%,transparent 50%,rgba(9,34,84,.55))}
+.card{padding:22px 20px 24px;max-width:none}
+.pick{margin-top:22px}.step .lead{margin-top:14px}
+}
+</style>
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="logo" href="#top"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</a>
+    <a href="#prices">Prices</a><a href="#plan">Fuel planner</a><a href="#stations">Stations</a><a href="#supply">Bulk supply</a>
+    <a class="btn" href="#supply">Order fuel</a>
+  </div>
+</header>
+<section class="tour" id="top">
+  <div class="stage">
+    <img src="poster.webp" alt="A filling station forecourt in morning light, with a wide canopy over the pumps">
+    <canvas id="view" aria-hidden="true"></canvas>
+    <div class="shade"></div>
+  </div>
+  <div class="steps">
+    <div class="step"><div class="wrap">
+      <h1>Fuel for Ibadan, Sotubo and Sagamu.</h1>
+      <p class="lead">Three stations for your car, your generator and your business.</p>
+      <div class="pick" role="group" aria-label="Choose a station">
+        <button type="button" data-go="ibadan" aria-pressed="true">Ibadan</button>
+        <button type="button" data-go="sotubo" aria-pressed="false">Sotubo</button>
+        <button type="button" data-go="sagamu" aria-pressed="false">Sagamu</button>
+      </div>
+      <button class="dusk" type="button" id="night" aria-pressed="false">See it at night</button>
+    </div></div>
+    <div class="step" id="fuels"><div class="wrap"><div class="card">
+      <h2>What we sell at the pump</h2>
+      <ul>
+        <li>Petrol <span>Cars, buses, bikes and small generators</span></li>
+        <li>Diesel <span>Trucks, big generators and site machines</span></li>
+        <li>Kerosene <span>Stoves and lamps at home</span></li>
+      </ul>
+    </div></div></div>
+    <div class="step" id="prices"><div class="wrap"><div class="card" aria-live="polite">
+      <h2>Prices in <span id="p-place"></span></h2>
+      <small>Sample prices per litre until the station confirms</small>
+      <ul id="p-list"></ul>
+      <label for="amount">What will your money buy?</label>
+      <div class="spend"><input class="field" id="amount" inputmode="numeric" autocomplete="off" value="₦20,000" aria-label="Amount in naira"><select class="field" id="kind" aria-label="Fuel"><option>Petrol</option><option>Diesel</option><option>Kerosene</option></select></div>
+      <p class="buys" id="buys"></p>
+      <button class="btn" type="button" id="fill" style="margin-top:16px">Fill it at the pump</button>
+    </div></div></div>
+    <div class="step" id="shop"><div class="wrap"><div class="card">
+      <h2>Stop in while you fill up</h2>
+      <p>Engine oil and lubricants for your next service, and a Super Mart for drinks, snacks and what you forgot at home.</p>
+      <ul><li>Ibadan <span>Lubricants, Super Mart</span></li><li>Sagamu <span>Lubrication, supermarket</span></li><li>Sotubo <span>To be confirmed</span></li></ul>
+    </div></div></div>
+    <div class="step" id="tanker"><div class="wrap"><div class="card">
+      <h2>Need more than a tankful?</h2>
+      <p>Ask for bulk diesel, petrol or kerosene for generators, building sites and fleets.</p>
+      <a class="btn" href="#supply" style="margin-top:22px">Write an order</a>
+    </div></div></div>
+  </div>
+</section>
+
+<style>
+.plan{background:color-mix(in srgb,var(--brand) 11%,#fff);padding-block:clamp(72px,8vw,120px);transition:background .5s}
+.plan .say{color:var(--soft);margin-top:16px;max-width:56ch}
+.tabs{display:inline-flex;gap:4px;margin-top:32px;padding:4px;border-radius:99px;background:#fff}
+.tabs button{min-height:46px;padding:0 24px;border:0;border-radius:99px;background:none;font-weight:500;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--brand);color:#fff}
+.pane{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);margin-top:36px;align-items:stretch}
+.pane[hidden]{display:none}
+.asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start}
+.asks label{display:grid;gap:8px;font-weight:500;align-content:start}
+.asks .full{grid-column:1/-1}
+.asks .tick{display:flex;align-items:center;gap:12px;min-height:44px}
+.asks .tick input{width:24px;height:24px;margin:0;accent-color:var(--brand)}
+.asks input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--brand)}
+.asks output{color:var(--soft)}
+.road{grid-column:1/-1;position:relative;height:104px;margin:4px 0 8px}
+.road::before,.road i{content:"";position:absolute;top:48px;height:8px;border-radius:9px}
+.road::before{inset-inline:0;background:color-mix(in srgb,var(--brand) 24%,#fff)}
+.road i{background:var(--accent);transition:left .4s,width .4s}
+.road span{position:absolute;top:0;height:104px;display:flex;flex-direction:column;justify-content:space-between;transform:translateX(-50%);font-weight:500;font-size:16px}
+.road span::before{content:"";position:absolute;left:50%;top:42px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:5px solid var(--brand)}
+.road span.low{justify-content:flex-end}
+.road span:first-of-type{transform:none}.road span:first-of-type::before{left:10px}
+.road span:last-of-type{transform:translateX(-100%)}.road span:last-of-type::before{left:auto;right:0}
+.sum{background:var(--brand);color:#fff;border-radius:18px;padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;transition:background .5s}
+.sum b{font-size:clamp(54px,6.4vw,92px);line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sum b small{font-size:.32em;letter-spacing:-.01em;margin-left:.3em;font-weight:500}
+.sum p{margin-top:16px;font-size:18px}
+.sum .hint{font-size:15px;margin-bottom:26px}
+.sum .btn{margin-top:auto;align-self:flex-start;background:#fff;color:var(--ink)}
+.sum :focus-visible{outline-color:#fff}
+@media(max-width:900px){.pane{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.asks{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.tabs button{flex:1;padding:0 10px}.road span{font-size:15px}}
+</style>
+<section class="plan" id="plan">
+  <div class="wrap">
+    <h2>Know how much you need</h2>
+    <p class="say">Work it out before you leave home. Costs use the price at the station you picked.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-trip" aria-controls="trip" aria-selected="true">A trip</button><button type="button" role="tab" id="tab-gen" aria-controls="gen" aria-selected="false">A generator</button></div>
+
+    <div class="pane" id="trip" role="tabpanel" aria-labelledby="tab-trip">
+      <div class="asks">
+        <div class="road" id="road" aria-hidden="true"></div>
+        <label>From<select class="field" id="from"></select></label>
+        <label>To<select class="field" id="to"></select></label>
+        <label id="km-box" hidden>Distance in km<input class="field" id="km" inputmode="numeric" autocomplete="off" value="50"></label>
+        <label>Vehicle<select class="field" id="ride"><option value="13">Small car</option><option value="8">Big car or SUV</option><option value="7">Danfo or minibus</option><option value="3">Truck</option></select></label>
+        <label class="tick full"><input type="checkbox" id="round" checked>Going and coming back</label>
+      </div>
+      <div class="sum" aria-live="polite"><b id="t-litres"></b><p id="t-cost"></p><p class="hint" id="t-hint"></p><button class="btn" type="button" id="t-fill">Fill it at the pump</button></div>
+    </div>
+
+    <div class="pane" id="gen" role="tabpanel" aria-labelledby="tab-gen" hidden>
+      <div class="asks">
+        <label class="full">Generator size<select class="field" id="kva"><option value="1.2">Small, 1.2 kVA</option><option value="2.5">Home, 2.5 kVA</option><option value="5">Big home, 5 kVA</option><option value="20" selected>Shop or office, 20 kVA</option><option value="60">Hotel or school, 60 kVA</option><option value="200">Factory, 200 kVA</option><option value="500">Large site, 500 kVA</option></select></label>
+        <label class="full">Hours a day<input type="range" id="hours" min="1" max="24" value="8"><output id="hours-out"></output></label>
+        <label class="full">How many days?<input type="range" id="days" min="1" max="30" value="7"><output id="days-out"></output></label>
+      </div>
+      <div class="sum" aria-live="polite"><b id="g-litres"></b><p id="g-cost"></p><p class="hint" id="g-hint"></p><button class="btn" type="button" id="g-order">Order this amount</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.places{padding-block:clamp(72px,9vw,140px)}
+.places .top{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+#near-note{margin-top:14px;color:var(--soft)}
+.row b{display:block;color:var(--ink);font-weight:600}
+.rows{margin-top:clamp(32px,4vw,56px);border-top:1.5px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr) auto;gap:12px 32px;align-items:center;padding:30px 0;border-bottom:1px solid var(--line)}
+.row h3{font-size:clamp(28px,3vw,42px)}
+.row h3+span{display:inline-flex;align-items:center;gap:9px;margin-top:8px;font-weight:500}
+.row h3+span::before{content:"";width:30px;height:12px;border-radius:2px;background:linear-gradient(var(--c) 72%,var(--t) 72%)}
+.row p{color:var(--soft)}
+.row .btn{background:var(--c)}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr);padding:26px 0}.row .btn{justify-self:start;margin-top:6px}}
+</style>
+<section class="places wrap" id="stations">
+  <div class="top"><h2>Find your station</h2><button class="btn" type="button" id="near">Find the nearest to me</button></div>
+  <p id="near-note" role="status"></p>
+  <div class="rows" id="rows"></div>
+</section>
+
+<style>
+.supply{background:var(--brand);color:#fff;transition:background .5s;padding-block:clamp(72px,8vw,120px)}
+.supply .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(36px,6vw,100px);align-items:start}
+.supply .say{font-size:19px;margin-top:22px;max-width:42ch}
+.supply blockquote{margin:36px 0 0;background:#e2f6d3;color:#17301a;border-radius:4px 18px 18px 18px;padding:20px 22px;white-space:pre-line;overflow-wrap:anywhere;max-width:460px}
+.supply form{background:#fff;color:var(--ink);border-radius:18px;padding:clamp(22px,3vw,40px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.supply label{display:grid;gap:8px;font-weight:500;align-content:start}
+.supply .full{grid-column:1/-1}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.acts .btn+.btn{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+@media(max-width:900px){.supply .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.supply form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="supply" id="supply">
+  <div class="wrap">
+    <div>
+      <h2>Bulk fuel for generators, sites and fleets</h2>
+      <p class="say">Tell us the fuel, the litres and where it's going. Send it on WhatsApp and the station will reply with a price.</p>
+      <blockquote id="msg" aria-live="polite"></blockquote>
+    </div>
+    <form id="form">
+      <label>Station<select class="field" id="o-station"></select></label>
+      <label>Fuel<select class="field" id="o-fuel"><option>Diesel</option><option>Petrol</option><option>Kerosene</option></select></label>
+      <label>Litres<input class="field" id="o-litres" inputmode="numeric" autocomplete="off" value="1,000"></label>
+      <label>Your name<input class="field" id="o-name" autocomplete="name" placeholder="Name or company"></label>
+      <label class="full">Deliver to<input class="field" id="o-place" autocomplete="street-address" placeholder="Street, area and town"></label>
+      <div class="acts"><a class="btn" id="wa" target="_blank" rel="noopener">Open in WhatsApp</a><button class="btn" type="button" id="copy">Copy message</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.tips{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tips img{width:100%;height:100%;min-height:340px;object-fit:cover;display:block}
+.tips div{padding:clamp(48px,6vw,96px) clamp(18px,5vw,84px)}
+.tips h2{font-size:clamp(30px,3.4vw,46px)}
+.tips dl{margin:32px 0 0}
+.tips dt{font-weight:600;font-size:19px;padding-top:18px;border-top:1px solid var(--line)}
+.tips dd{margin:6px 0 20px;color:var(--soft)}
+@media(max-width:900px){.tips{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="tips">
+  <img src="pump.webp" alt="A fuel pump lit up at night" loading="lazy">
+  <div>
+    <h2>Before you fill up</h2>
+    <dl>
+      <dt>Look for 0.00</dt><dd>The pump should read zero before the attendant starts.</dd>
+      <dt>Say your fuel first</dt><dd>Petrol in a diesel engine, or diesel in a petrol one, can ruin it. If it happens, don't start the engine.</dd>
+      <dt>Keep kerosene and petrol apart</dt><dd>Use separate, marked kegs. Kerosene mixed with petrol can explode in a stove or lamp.</dd>
+      <dt>Let the generator cool</dt><dd>Switch it off and wait before you refuel. Never run it indoors.</dd>
+    </dl>
+  </div>
+</section>
+
+<style>
+.foot{padding-block:56px 40px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:32px}
+.foot .logo{display:inline-flex;align-items:center;gap:11px;font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--brand)}
+.foot p{color:var(--soft);margin-top:14px}
+.foot ul{list-style:none;margin:0;padding:0}
+.foot li a{display:inline-flex;align-items:center;min-height:40px;text-decoration:none}
+.foot li a:hover{text-decoration:underline;text-underline-offset:5px}
+.draft{background:#ffe9a8;font-size:15px;padding:12px 0}
+@media(max-width:700px){.foot{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer>
+  <div class="foot wrap">
+    <div><span class="logo"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</span>
+      <p>Mosbolarinde Concepts Nig. Ltd, RC 1359287</p></div>
+    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Fuel planner</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li></ul>
+    <p style="margin:0">At the pump: engine off, no smoking, no phone calls.</p>
+  </div>
+  <div class="draft"><div class="wrap">Preview for the owner. Prices are samples, phone numbers are still to come, and the station is a 3D model until we have photos.</div></div>
+</footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Edit this block when the real details come in. whatsapp: digits only, e.g. 2348012345678
+const stations = {
+  ibadan: {
+    brand: 'Mosbolarinde', place: 'Ibadan', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [7.32568, 3.84582],
+    address: 'Oleyo-Ibadan Road, Ibadan, Oyo State', hours: 'Hours to be confirmed',
+    map: 'https://maps.google.com/maps?cid=3097192002214426630',
+    prices: { Petrol: 1390, Diesel: 1750, Kerosene: 1800 }, whatsapp: '',
+  },
+  sotubo: {
+    brand: 'Mosbolarinde', place: 'Sotubo', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [6.80778, 3.5895],
+    address: 'Sagamu Road, Sotubo, Ogijo, Ogun State', hours: 'Hours to be confirmed',
+    map: 'https://www.google.com/maps/search/?api=1&query=Sotubo+Sagamu+Road+Ogijo+Ogun',
+    prices: { Petrol: 1385, Diesel: 1740, Kerosene: 1800 }, whatsapp: '',
+  },
+  sagamu: {
+    brand: 'Efunwape', place: 'Sagamu', livery: 'green', colours: ['#0a6148', '#d3202b'], at: [6.84332, 3.64107],
+    address: '8 Baruwa Street, Sagamu, Ogun State', hours: 'Open 24 hours',
+    map: 'https://maps.google.com/maps?cid=7597384206156815202',
+    prices: { Petrol: 1385, Diesel: 1745, Kerosene: 1790 }, whatsapp: '',
+  },
+};
+
+// rough road distances along the Ikorodu to Ibadan route, in km from Ikorodu
+const towns = { Ikorodu: 0, Sotubo: 28, Sagamu: 37, Ibadan: 110 };
+
+const $ = id => document.getElementById(id);
+const num = s => Math.min(Number(String(s).replace(/\D/g, '')) || 0, 99999999);
+const fmt = n => n.toLocaleString('en-NG');
+let current = 'ibadan', view = null;
+
+function buys() {
+  const litres = num($('amount').value) / stations[current].prices[$('kind').value];
+  $('buys').textContent = `${litres.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} litres of ${$('kind').value.toLowerCase()}`;
+}
+const cash = n => `₦${fmt(Math.round(n / 50) * 50)}`;
+let trip = null, gen = null;
+function planTrip() {
+  const a = $('from').value, z = $('to').value, other = z === 'other';
+  $('km-box').hidden = !other;
+  const km = (other ? num($('km').value) : Math.abs(towns[a] - towns[z])) * ($('round').checked ? 2 : 1);
+  const fuel = $('ride').value === '3' ? 'Diesel' : 'Petrol';
+  const litres = km / $('ride').value, cost = litres * stations[current].prices[fuel];
+  trip = { litres, cost };
+  const lo = towns[a], hi = other ? lo : towns[z], far = towns.Ibadan;
+  const bar = $('road').querySelector('i');
+  bar.style.left = `${Math.min(lo, hi) / far * 100}%`;
+  bar.style.width = `${Math.abs(hi - lo) / far * 100}%`;
+  $('t-litres').innerHTML = `${litres.toFixed(1)}<small>litres</small>`;
+  $('t-cost').textContent = `About ${cash(cost)} of ${fuel.toLowerCase()}`;
+  $('t-hint').textContent = km ? `${fmt(km)} km in all. Traffic and a full load will use more.` : 'Pick two different places.';
+}
+function planGen() {
+  const kva = +$('kva').value, h = +$('hours').value, d = +$('days').value;
+  const fuel = kva <= 5 ? 'Petrol' : 'Diesel';
+  // litres per kVA-hour at about 70% load
+  const litres = Math.round(kva * (kva <= 5 ? .3 : .15) * h * d);
+  gen = { litres, fuel };
+  $('hours-out').textContent = `${h} ${h > 1 ? 'hours' : 'hour'}`;
+  $('days-out').textContent = `${d} ${d > 1 ? 'days' : 'day'}`;
+  $('g-litres').innerHTML = `${fmt(litres)}<small>litres</small>`;
+  $('g-cost').textContent = `About ${cash(litres * stations[current].prices[fuel])} of ${fuel.toLowerCase()}`;
+  $('g-hint').textContent = 'An estimate for a generator at about 70% load.';
+}
+function fillUp(naira, litres) {
+  $('fuels').scrollIntoView();
+  view?.dial(0, 0);
+  setTimeout(() => view?.dial(naira, litres, 3500), 1300);
+}
+function write() {
+  const s = stations[$('o-station').value], place = $('o-place').value.trim(), name = $('o-name').value.trim();
+  const text = [
+    `Hello ${s.brand} ${s.place},`,
+    `I'd like to order ${fmt(num($('o-litres').value))} litres of ${$('o-fuel').value.toLowerCase()}.`,
+    place && `Deliver to: ${place}`,
+    name && `Name: ${name}`,
+    'Please send me your price.',
+  ].filter(Boolean).join('\n');
+  $('msg').textContent = text;
+  $('wa').href = `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;
+}
+function pick(id) {
+  const s = stations[current = id];
+  document.documentElement.dataset.livery = s.livery;
+  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
+  $('p-place').textContent = s.place;
+  $('p-list').innerHTML = Object.entries(s.prices).map(([k, v]) => `<li>${k} <b>₦${fmt(v)}</b></li>`).join('');
+  $('o-station').value = id;
+  view?.livery(s.livery, s.prices);
+  buys();
+  planTrip();
+  planGen();
+  write();
+}
+
+const rows = away => { $('rows').innerHTML = Object.entries(stations).sort(([a], [b]) => away ? away[a] - away[b] : 0).map(([id, s]) => `
+  <article class="row" style="--c:${s.colours[0]};--t:${s.colours[1]}">
+    <div><h3>${s.place}</h3><span>${s.brand}</span></div>
+    <p>${s.address}</p><p>${away ? `<b>About ${fmt(Math.round(away[id]))} km away</b>` : ''}${s.hours}</p>
+    <a class="btn" href="${s.map}" target="_blank" rel="noopener">Get directions</a>
+  </article>`).join(''); };
+rows();
+const names = Object.keys(towns);
+$('from').innerHTML = names.map(t => `<option>${t}</option>`).join('');
+$('to').innerHTML = names.map(t => `<option${t === 'Ibadan' ? ' selected' : ''}>${t}</option>`).join('') + '<option value="other">Somewhere else</option>';
+$('road').innerHTML = '<i></i>' + names.map((t, i) => `<span class="${i % 2 ? '' : 'low'}" style="left:${towns[t] / towns.Ibadan * 100}%">${t}</span>`).join('');
+$('o-station').innerHTML = Object.entries(stations).map(([id, s]) => `<option value="${id}">${s.place} (${s.brand})</option>`).join('');
+
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => pick(b.dataset.go)));
+$('amount').addEventListener('input', e => { const n = num(e.target.value); e.target.value = n ? `₦${fmt(n)}` : ''; buys(); });
+$('kind').addEventListener('input', buys);
+$('fill').addEventListener('click', () => { const n = num($('amount').value); fillUp(n, n / stations[current].prices[$('kind').value]); });
+$('t-fill').addEventListener('click', () => fillUp(trip.cost, trip.litres));
+$('trip').addEventListener('input', planTrip);
+$('gen').addEventListener('input', planGen);
+$('g-order').addEventListener('click', () => { $('o-litres').value = fmt(gen.litres); $('o-fuel').value = gen.fuel; write(); $('supply').scrollIntoView(); });
+for (const id of ['trip', 'gen']) $(`tab-${id}`).addEventListener('click', () => {
+  for (const x of ['trip', 'gen']) { $(x).hidden = x !== id; $(`tab-${x}`).setAttribute('aria-selected', x === id); }
+});
+let dark = false;
+$('night').addEventListener('click', () => {
+  dark = !dark;
+  view?.night(dark);
+  $('night').setAttribute('aria-pressed', dark);
+  $('night').textContent = dark ? 'See it by day' : 'See it at night';
+});
+const rad = d => d * Math.PI / 180;
+const apart = ([a, b], [c, d]) => {
+  const h = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+$('near').addEventListener('click', () => {
+  const sorry = () => { $('near-note').textContent = "We couldn't get your location. Allow location for this site in your browser, then try again."; };
+  if (!navigator.geolocation) return sorry();
+  $('near-note').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    const away = Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, apart([coords.latitude, coords.longitude], s.at)]));
+    const best = Object.keys(away).sort((a, b) => away[a] - away[b])[0];
+    rows(away);
+    pick(best);
+    $('near-note').textContent = `${stations[best].place} is the nearest. Distances are in a straight line, so the road will be longer.`;
+  }, sorry, { timeout: 12000, maximumAge: 300000 });
+});
+$('form').addEventListener('input', write);
+$('form').addEventListener('submit', e => e.preventDefault());
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('msg').textContent); $('copy').textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('msg')); $('copy').textContent = 'Selected, now copy'; }
+  setTimeout(() => $('copy').textContent = 'Copy message', 2000);
+});
+
+const tour = $('top'), canvas = $('view');
+const progress = () => -tour.getBoundingClientRect().top / innerHeight;
+function scrolled() {
+  $('bar').classList.toggle('on', tour.getBoundingClientRect().bottom < 80);
+  view?.go(progress());
+}
+addEventListener('scroll', scrolled, { passive: true });
+pick('ibadan');
+scrolled();
+
+let from = null;
+canvas.addEventListener('pointerdown', e => { from = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (from === null) return; view?.turn((from - e.clientX) * .0032); from = e.clientX; });
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { from = null; });
+
+try {
+  const { createStation } = await import('./scene.js');
+  const s = stations[current];
+  view = await createStation(canvas, s);
+  view.livery(stations[current].livery, stations[current].prices);
+  view.night(dark);
+  view.go(progress(), true);
+  canvas.classList.add('ready');
+} catch (err) {
+  console.warn('3D view unavailable, keeping the still picture', err);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
