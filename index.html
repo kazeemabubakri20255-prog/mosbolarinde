@@ -137,68 +137,87 @@ button,input,select{font:inherit;color:inherit}
 </section>
 
 <style>
-.trip{position:relative;background:#dfe7ee}
-.trip .map{height:min(900px,calc(100svh - 72px));min-height:640px}
-.trip .map canvas{outline-offset:-3px}
-.drive{position:absolute;z-index:2;top:32px;left:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));width:368px;background:#fff;border-radius:18px;padding:26px 26px 28px}
-.drive h2{font-size:34px}
-.drive label{display:grid;gap:6px;font-weight:500;margin-top:16px}
-.drive .btn{width:100%;margin-top:20px}
-.drive .gps{display:block;margin:12px auto 0;min-height:44px;padding:0;border:0;background:none;font-weight:500;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
-.drive .note{margin-top:4px;font-size:15px;color:var(--soft);text-align:center}
-.dock{position:absolute;z-index:2;right:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));left:calc(max(4vw,18px,calc((100vw - 1320px)/2 + 4vw)) + 392px);bottom:34px;background:var(--brand);color:#fff;border-radius:18px;padding:20px 26px 18px;transition:background .5s}
-.dock dl{display:grid;grid-template-columns:repeat(3,auto) auto;justify-content:space-between;gap:10px 20px;margin:0}
+.trip{padding-block:clamp(40px,4vw,56px) clamp(56px,6vw,88px)}
+.trip .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 32px}
+.trip .say{color:var(--soft);margin-top:10px;max-width:60ch}
+.modes{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:#e8edf3}
+.modes button{min-height:46px;padding:0 22px;border:0;border-radius:99px;background:none;font-weight:500;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--brand);color:#fff}
+.desk{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;margin-top:26px;align-items:stretch}
+.drive{display:flex;flex-direction:column;gap:18px}
+.drive label{display:grid;gap:6px;font-weight:500}
+.drive .btn{width:100%;margin-top:6px}
+.drive .note{font-size:16px;color:var(--soft)}
+.frame{position:relative;border-radius:18px;overflow:hidden;background:#dfe7ee;display:flex;flex-direction:column}
+.map{height:clamp(340px,50svh,460px)}
+.tagline{position:absolute;z-index:2;top:14px;left:14px;right:64px;display:flex}
+.tagline span{display:inline-flex;align-items:center;gap:9px;background:#fff;border-radius:99px;padding:9px 16px;font-size:15px;font-weight:500;line-height:1.3}
+.tagline span::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--accent);flex:none}
+.live .tagline span::before{background:#1a73ff}
+.dock{background:var(--brand);color:#fff;padding:18px 24px 16px;transition:background .5s}
+.dock dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:10px 20px;margin:0}
 .dock dt{font-size:15px}
-.dock dd{margin:2px 0 0;white-space:nowrap;font-size:clamp(21px,1.8vw,28px);line-height:1.15;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.dock div.go{display:flex;align-items:center;gap:16px;margin-top:14px}
-.dock button{min-height:44px;padding:0 18px;border:1.5px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:500;cursor:pointer;flex:none}
+.dock dd{margin:2px 0 0;white-space:nowrap;font-size:clamp(20px,1.8vw,27px);line-height:1.2;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dock div.go{display:flex;align-items:center;gap:16px;margin-top:10px}
+.dock button{min-height:44px;padding:0 18px;border:1.5px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:500;cursor:pointer;flex:none;margin-left:auto}
 .dock button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .dock input{flex:1;height:44px;margin:0;accent-color:#fff}
 .dock :focus-visible{outline-color:#fff}
-.pass{position:absolute;z-index:3;top:32px;right:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));margin-right:52px;background:#fff;border-radius:14px;padding:16px 20px;border-left:0;max-width:300px;opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .35s;pointer-events:none}
+.pass{position:absolute;z-index:3;top:66px;left:14px;background:#fff;border-radius:14px;padding:13px 18px;max-width:290px;opacity:0;transform:translateY(-12px);transition:opacity .35s,transform .35s;pointer-events:none}
 .pass.on{opacity:1;transform:none}
-.pass b{display:block;font-weight:600;font-size:19px}
-.pass span{color:var(--soft)}
-.car{will-change:transform}
+.pass b{display:block;font-weight:600;font-size:18px}
+.pass span{color:var(--soft);font-size:16px}
 .pin{display:grid;justify-items:center;cursor:default}
 .pin span,.end{order:-1;margin-bottom:4px;background:#fff;color:var(--ink);font:500 14px/1.2 Geologica,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.pin.side span{position:absolute;right:calc(100% + 4px);top:8px;margin:0}
 .pin:not(.on){opacity:.75}
 .end{background:var(--ink);color:#fff;margin:0}
 .end::after{content:"";position:absolute;left:50%;bottom:-6px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0;margin-left:-7px}
+.me{width:24px;height:24px;border-radius:50%;background:#1a73ff;border:4px solid #fff;box-shadow:0 1px 6px rgba(10,30,70,.5)}
+.me.moving::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid #1a73ff;animation:ping 1.5s ease-out infinite}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
 .wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);pointer-events:none}
 .trip.ready .wait{display:none}
-@media(max-width:1100px) and (min-width:901px){.dock dl{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){
-.drive{position:static;width:auto;border-radius:0;padding:56px max(4vw,18px) 28px}
-.trip .map{height:88svh;min-height:600px}.wait{top:auto;height:88svh}
-.dock{left:12px;right:12px;bottom:26px;padding:16px 18px 12px}
-.dock dl{grid-template-columns:repeat(2,1fr)}
+.modes{display:flex;width:100%}.modes button{flex:1;padding:0 10px}
+.desk{grid-template-columns:minmax(0,1fr);gap:22px}
+.map{height:400px}
+.dock{padding:16px 18px 12px}
+.dock dl{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dock dd{font-size:clamp(18px,5.4vw,23px)}.dock dt{font-size:14px}
-.dock div.go{gap:10px;margin-top:10px;flex-wrap:wrap}.dock input{order:3;flex-basis:100%;height:32px}
-.pass{top:auto;bottom:260px;left:12px;right:12px;margin:0;max-width:none}
 }
 </style>
 <section class="trip" id="plan">
-  <form class="drive" id="trip">
-    <h2>Plan your trip</h2>
-    <label>From<select class="field" id="from"></select></label>
-    <label>To<select class="field" id="to"></select></label>
-    <label>Vehicle<select class="field" id="ride"><option value="small">Small car</option><option value="big">Big car or SUV</option><option value="bus">Danfo or minibus</option><option value="truck">Truck</option></select></label>
-    <button class="btn" type="button" id="drive">Start the trip</button>
-    <button class="gps" type="button" id="gps">Track my real trip</button>
-    <p class="note" id="gps-note" role="status"></p>
-  </form>
-  <div class="map" id="map"></div>
-  <p class="wait" id="wait">Loading the map…</p>
-  <div class="pass" id="pass" role="status"><b></b><span></span></div>
-  <div class="dock" id="dock" hidden>
-    <dl>
-      <div><dt id="d-when">Arrive by</dt><dd id="d-eta"></dd></div>
-      <div><dt>Time left</dt><dd id="d-left"></dd></div>
-      <div><dt>Distance left</dt><dd id="d-km"></dd></div>
-      <div><dt id="d-fuel">Fuel used</dt><dd id="d-used"></dd></div>
-    </dl>
-    <div class="go"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the trip"><button type="button" id="cam" aria-pressed="false">Whole road</button></div>
+  <div class="wrap">
+    <div class="head">
+    <div><h2>Plan your trip</h2>
+    <p class="say">Watch a preview of the road before you go, or use your live location on the way.</p></div>
+    <div class="modes" role="group" aria-label="Map mode"><button type="button" id="m-preview" aria-pressed="true">Preview</button><button type="button" id="m-live" aria-pressed="false">My live location</button></div>
+    </div>
+    <div class="desk">
+      <form class="drive" id="trip">
+        <label id="from-box">From<select class="field" id="from"></select></label>
+        <label>To<select class="field" id="to"></select></label>
+        <label>Vehicle<select class="field" id="ride"><option value="small">Small car</option><option value="big">Big car or SUV</option><option value="bus">Danfo or minibus</option><option value="truck">Truck</option></select></label>
+        <button class="btn" type="button" id="drive">Play the preview</button>
+        <p class="note" id="gps-note" role="status"></p>
+      </form>
+      <div class="frame" id="frame">
+        <div class="map" id="map"></div>
+        <p class="wait" id="wait">Loading the map…</p>
+        <div class="tagline"><span id="tag">Preview, not your location</span></div>
+        <div class="pass" id="pass" role="status"><b></b><span></span></div>
+        <div class="dock" id="dock" hidden>
+          <dl>
+            <div><dt id="d-when">Arrive by</dt><dd id="d-eta"></dd></div>
+            <div><dt id="d-time">Time left</dt><dd id="d-left"></dd></div>
+            <div><dt>Distance left</dt><dd id="d-km"></dd></div>
+            <div><dt id="d-fuel">Fuel used</dt><dd id="d-used"></dd></div>
+          </dl>
+          <div class="go"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position on the preview"><button type="button" id="cam" aria-pressed="false">Whole road</button></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -370,30 +389,78 @@ const cash = n => `₦${fmt(Math.round(n / 50) * 50)}`;
 let gen = null, map = null, places = {}, mapWanted = false;
 const span = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.max(Math.round(m), 0)} min`;
 
+const clock = m => new Date(Date.now() + m * 60000).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true });
+const petrolFor = km => {
+  const ride = $('ride').value, litres = km / thirst[ride];
+  return `${litres.toFixed(1)} L, ${cash(litres * stations[current].prices[ride === 'truck' ? 'Diesel' : 'Petrol'])}`;
+};
+
 async function route() {
   const from = $('from').value, to = $('to').value;
   if (from === to) { $('gps-note').textContent = 'Choose two different places.'; return; }
-  $('gps-note').textContent = '';
   const all = await (await fetch(`routes/${from}.json`)).json();
   if (from !== $('from').value || to !== $('to').value) return;
   const on = map.set(all[to], to, $('ride').value, places[to].name);
   $('dock').hidden = false;
+  if (map.live) return;
   const n = on.filter(id => id !== from && id !== to).length;
-  $('gps-note').textContent = n ? `You'll pass ${n > 1 ? `${n} of our stations` : 'one of our stations'}.` : '';
+  $('gps-note').textContent = n ? `You'll pass ${n > 1 ? `${n} of our stations` : 'one of our stations'} on this road.` : '';
 }
-function moved({ f, playing, live, km, min }) {
-  const left = min * (1 - f), ride = $('ride').value;
-  const price = stations[current].prices[ride === 'truck' ? 'Diesel' : 'Petrol'];
-  const used = km * f / thirst[ride], all = km / thirst[ride], started = f > 0 && f < 1;
-  $('d-when').textContent = f >= 1 ? 'You have arrived' : live || started ? 'Arrive by' : 'Leave now, arrive by';
-  $('d-eta').textContent = new Date(Date.now() + (live || !started ? left : min) * 60000).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true });
-  $('d-left').textContent = span(left);
+function previewed({ f, playing, km, min }) {
+  const started = f > 0 && f < 1;
+  $('d-time').textContent = 'Time left';
+  $('d-when').textContent = f >= 1 ? 'You would arrive' : 'Leave now, arrive by';
+  $('d-eta').textContent = clock(min);
+  $('d-left').textContent = span(min * (1 - f));
   $('d-km').textContent = `${(km * (1 - f)).toFixed(km > 100 ? 0 : 1)} km`;
-  $('d-fuel').textContent = started ? 'Fuel used so far' : 'Fuel for the trip';
-  $('d-used').textContent = `${(started ? used : all).toFixed(1)} L, ${cash((started ? used : all) * price)}`;
+  $('d-fuel').textContent = started ? 'Fuel used by here' : 'Fuel for the trip';
+  $('d-used').textContent = petrolFor(started ? km * f : km);
   $('seek').value = f * 1000;
-  $('drive').textContent = playing ? 'Pause' : f >= 1 ? 'Drive it again' : f > 0 && !live ? 'Carry on' : 'Start the trip';
-  $('gps').textContent = live ? 'Stop tracking' : 'Track my real trip';
+  $('drive').textContent = playing ? 'Pause the preview' : f >= 1 ? 'Play it again' : f > 0 ? 'Continue the preview' : 'Play the preview';
+}
+function tracked({ moving, kmh, away, acc, km, min }) {
+  $('d-when').textContent = moving ? 'Arrive by' : 'Leave now, arrive by';
+  $('d-time').textContent = moving ? 'Time left' : 'Driving time';
+  $('d-eta').textContent = clock(min);
+  $('d-left').textContent = span(min);
+  $('d-km').textContent = `${km.toFixed(km > 100 ? 0 : 1)} km`;
+  $('d-fuel').textContent = 'Fuel to get there';
+  $('d-used').textContent = petrolFor(km);
+  $('tag').textContent = moving ? `Live, moving at ${Math.round(kmh)} km/h` : "Live, you're not moving";
+  const rough = acc > .5 ? `This device only knows your area to within about ${acc < 1 ? `${Math.round(acc * 100) * 10} m` : `${acc.toFixed(1)} km`}. A phone is more exact.` : '';
+  const off = away > 1 ? `You're about ${away.toFixed(away > 10 ? 0 : 1)} km from this road, shown by the dotted line.` : '';
+  $('gps-note').textContent = [off, rough, 'Your location stays on this device.'].filter(Boolean).join(' ');
+}
+function mode(live) {
+  $('m-live').setAttribute('aria-pressed', live);
+  $('m-preview').setAttribute('aria-pressed', !live);
+  $('frame').classList.toggle('live', live);
+  for (const id of ['from-box', 'drive', 'seek']) $(id).hidden = live;
+  $('cam').setAttribute('aria-pressed', false);
+  $('cam').textContent = 'Whole road';
+  $('pass').classList.remove('on');
+  if (!live) $('tag').textContent = 'Preview, not your location';
+}
+function goPreview(note = '') {
+  mode(false);
+  map.stopLive();
+  map.follow(true);
+  route().then(() => { if (note) $('gps-note').textContent = note; });
+}
+function goLive() {
+  if (!map || map.live) return;
+  const sorry = () => goPreview("We couldn't get your location. Allow it for this site in your browser, then try again.");
+  if (!navigator.geolocation) return sorry();
+  mode(true);
+  $('tag').textContent = 'Finding you…';
+  $('gps-note').textContent = '';
+  $('dock').hidden = true;
+  map.startLive(async me => {
+    // start from the town closest to where they really are
+    const near = Object.keys(places).filter(id => id !== $('to').value).sort((a, b) => apart(me.toReversed(), places[a].at.toReversed()) - apart(me.toReversed(), places[b].at.toReversed()))[0];
+    $('from').value = near;
+    await route();
+  }, sorry);
 }
 let passTimer = 0;
 function passing(id) {
@@ -409,10 +476,9 @@ async function openMap() {
   mapWanted = true;
   try {
     const { createTrip } = await import('./trip.js');
-    map = await createTrip({ el: $('map'), places, colours: Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, s.colours])), onUpdate: moved, onPass: passing });
+    map = await createTrip({ el: $('map'), places, colours: Object.fromEntries(Object.entries(stations).map(([id, s]) => [id, s.colours])), onUpdate: previewed, onLive: tracked, onPass: passing });
     $('plan').classList.add('ready');
     await route();
-    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => { if (!map.tracking && !map.playing) map.play(); }, 1800); } }, { threshold: .55 }).observe($('map'));
   } catch (err) {
     console.warn('map', err);
     $('wait').textContent = "The map couldn't load. Check your internet connection and refresh the page.";
@@ -478,29 +544,21 @@ const options = pick => Object.entries(places).map(([id, p]) => `<option value="
 $('from').innerHTML = options('ikorodu');
 $('to').innerHTML = options('ibadan');
 for (const id of ['from', 'to']) $(id).addEventListener('input', () => map && route());
-$('ride').addEventListener('input', () => { if (map) { map.vehicle($('ride').value); map.seek($('seek').value / 1000); } });
+$('ride').addEventListener('input', () => { if (map) { map.vehicle($('ride').value); route(); } });
 $('drive').addEventListener('click', () => {
   if (!map) return openMap();
   if (map.playing) return map.pause();
   map.play();
-  if (innerWidth <= 900) $('map').scrollIntoView();
+  if (innerWidth <= 900) $('frame').scrollIntoView({ block: 'center' });
 });
+$('m-live').addEventListener('click', goLive);
+$('m-preview').addEventListener('click', () => { if (map?.live) goPreview(); });
 $('seek').addEventListener('input', e => map.seek(e.target.value / 1000));
 $('cam').addEventListener('click', () => {
   const whole = $('cam').getAttribute('aria-pressed') !== 'true';
   $('cam').setAttribute('aria-pressed', whole);
+  $('cam').textContent = whole ? 'Close up' : 'Whole road';
   map.follow(!whole);
-});
-$('gps').addEventListener('click', () => {
-  if (!map) return;
-  if (map.tracking) { map.untrack(); map.seek($('seek').value / 1000); $('gps-note').textContent = ''; return; }
-  const sorry = () => { $('gps-note').textContent = "We couldn't get your location. Allow it for this site, then try again."; };
-  if (!navigator.geolocation) return sorry();
-  $('gps-note').textContent = 'Finding you…';
-  map.track(({ away, speed }) => {
-    $('gps-note').textContent = away > 2 ? `You're ${fmt(Math.round(away))} km from this road. Pick a starting place closer to you.`
-      : `On the road${speed > 5 ? ` at ${Math.round(speed)} km/h` : ''}. Your location stays on your phone.`;
-  }, sorry);
 });
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); openMap(); } }, { rootMargin: '900px' }).observe($('plan'));
 $('gen').addEventListener('input', planGen);

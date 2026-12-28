@@ -80,7 +80,16 @@ const script = src => new Promise((ok, no) => {
   document.head.append(s);
 });
 
-export async function createTrip({ el, places, colours, onUpdate, onPass }) {
+const circle = ([x, y], km) => {
+  const ring = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = i / 48 * 2 * Math.PI;
+    ring.push([x + Math.cos(a) * km / (111.3 * Math.cos(rad(y))), y + Math.sin(a) * km / 111.3]);
+  }
+  return { type: 'Polygon', coordinates: [ring] };
+};
+
+export async function createTrip({ el, places, colours, onUpdate, onPass, onLive }) {
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = `${MAPLIBRE}.css`;
   document.head.append(css);
@@ -103,22 +112,33 @@ export async function createTrip({ el, places, colours, onUpdate, onPass }) {
   if (map.getLayer('landuse_residential')) map.setPaintProperty('landuse_residential', 'fill-opacity', .75);
   map.setSky?.({ 'sky-color': '#7fbdf0', 'horizon-color': '#ffe3bd', 'fog-color': '#eef4e4', 'sky-horizon-blend': .6, 'horizon-fog-blend': .5, 'fog-ground-blend': .75 });
 
+  setTimeout(() => el.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 6000);
+
   map.addSource('road', { type: 'geojson', lineMetrics: true, data: { type: 'LineString', coordinates: [] } });
   const under = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
   const width = k => ['interpolate', ['linear'], ['zoom'], 7, 4 * k, 12, 9 * k, 16, 20 * k];
   const round = { 'line-cap': 'round', 'line-join': 'round' };
+  const empty = { type: 'FeatureCollection', features: [] };
+  map.addSource('sure', { type: 'geojson', data: empty });
+  map.addSource('link', { type: 'geojson', data: empty });
+  map.addLayer({ id: 'sure', type: 'fill', source: 'sure', paint: { 'fill-color': '#1a73ff', 'fill-opacity': .16 } }, under);
   map.addLayer({ id: 'road-edge', type: 'line', source: 'road', layout: round, paint: { 'line-color': '#fff', 'line-width': width(1.5) } }, under);
   map.addLayer({ id: 'road-fill', type: 'line', source: 'road', layout: round, paint: { 'line-color': '#0b4fb0', 'line-width': width(1) } }, under);
+
+  map.addLayer({ id: 'link', type: 'line', source: 'link', paint: { 'line-color': '#1a73ff', 'line-width': 4, 'line-dasharray': [1.2, 1.4] } }, under);
 
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const carEl = document.createElement('div');
   carEl.className = 'car';
   const car = new gl.Marker({ element: carEl, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([3.5, 6.6]);
+  const meEl = document.createElement('div');
+  meEl.className = 'me';
+  const me = new gl.Marker({ element: meEl });
   const pins = Object.entries(places).filter(([, p]) => p.station).map(([id, p]) => {
     const e = document.createElement('div');
-    e.className = 'pin';
+    e.className = `pin${id === 'sotubo' ? ' side' : ''}`;
     e.innerHTML = `${pin(colours[id])}<span></span>`;
-    e.lastChild.textContent = p.name;
+    e.lastChild.textContent = id === 'sotubo' ? 'Sotubo' : p.name;
     return { id, at: p.at, el: e, marker: new gl.Marker({ element: e, anchor: 'bottom' }).setLngLat(p.at).addTo(map) };
   });
   const endEl = document.createElement('div');
@@ -126,15 +146,14 @@ export async function createTrip({ el, places, colours, onUpdate, onPass }) {
   const end = new gl.Marker({ element: endEl, anchor: 'bottom' });
 
   let road = null, f = 0, playing = false, follow = true, raf = 0, last = 0, head = 0, stops = [], watch = null, ease = 0;
+  let fix = null, anchor = null, movedAt = 0, kmh = 0, beat = 0;
 
-  const pad = () => {
-    const wide = el.clientWidth > 900;
-    return wide ? { left: 430, right: 60, top: 110, bottom: 215 } : { left: 30, right: 30, top: 90, bottom: 270 };
-  };
+  const pad = () => el.clientWidth > 700 ? { left: 60, right: 80, top: 90, bottom: 50 } : { left: 36, right: 50, top: 84, bottom: 30 };
   const overview = (ms = 1400) => {
     if (!road) return;
     const b = new gl.LngLatBounds();
     road.pts.forEach(p => b.extend(p));
+    if (fix) b.extend(fix.at);
     map.setPadding({ left: 0, right: 0, top: 0, bottom: 0 });
     map.fitBounds(b, { padding: pad(), pitch: 0, bearing: 0, duration: calm ? 0 : ms });
   };
@@ -147,7 +166,7 @@ export async function createTrip({ el, places, colours, onUpdate, onPass }) {
     if (f < .999) head += turn(head, bearing(p, ahead)) * (playing ? .12 : 1);
     car.setLngLat(p).setRotation(head);
     map.setPaintProperty('road-fill', 'line-gradient', ['step', ['line-progress'], '#c4183f', clamp(f, .0001, .9999), '#0b4fb0']);
-    onUpdate({ f, playing, live: watch !== null, km: road.km, min: road.min });
+    onUpdate({ f, playing, km: road.km, min: road.min });
     const s = stops.find(s => !s.done && f >= s.f);
     if (s) { s.done = true; if (s.f > .015 && s.f < .985) onPass(s.id); }
   }
@@ -162,17 +181,44 @@ export async function createTrip({ el, places, colours, onUpdate, onPass }) {
     if (follow && f < 1) {
       ease = Math.min(ease + dt / 1600, 1);
       const k = 1 - (1 - ease) ** 3, c = map.getCenter(), to = car.getLngLat();
-      const wide = el.clientWidth > 900;
       map.jumpTo({
         center: ease < 1 ? [c.lng + (to.lng - c.lng) * (.05 + k * .3), c.lat + (to.lat - c.lat) * (.05 + k * .3)] : to,
         zoom: map.getZoom() + (chaseZoom() - map.getZoom()) * .05,
         pitch: map.getPitch() + (64 - map.getPitch()) * .05,
         bearing: map.getBearing() + turn(map.getBearing(), head) * .045,
-        padding: wide ? { left: 380, right: 0, top: 160, bottom: 0 } : { left: 0, right: 0, top: 0, bottom: 90 },
+        padding: { left: 0, right: 0, top: el.clientHeight * .3, bottom: 0 },
       });
     }
     if (playing) raf = requestAnimationFrame(frame);
     else setTimeout(() => { if (!playing) overview(2200); }, 900);
+  }
+
+  // live mode: nothing here moves unless the device reports a new position
+  function live() {
+    if (!fix) return;
+    const n = road.near(fix.at), moving = Date.now() - movedAt < 20000;
+    f = n.f;
+    map.setPaintProperty('road-fill', 'line-gradient', ['step', ['line-progress'], '#9fb0c6', clamp(f, .0001, .9999), '#0b4fb0']);
+    map.getSource('sure').setData(circle(fix.at, fix.acc));
+    map.getSource('link').setData(n.km > .08 ? { type: 'LineString', coordinates: [fix.at, road.at(f)] } : empty);
+    meEl.classList.toggle('moving', moving);
+    onLive({ moving, kmh: moving ? kmh : 0, away: n.km, acc: fix.acc, km: n.km + road.km * (1 - f), min: road.min * (1 - f) + n.km / 30 * 60 });
+    const s = stops.find(s => !s.done && f >= s.f);
+    if (s) { s.done = true; if (moving) onPass(s.id); }
+  }
+  function located({ coords }) {
+    const at = [coords.longitude, coords.latitude], acc = coords.accuracy / 1000, first = !fix;
+    if (first) anchor = { at, t: Date.now() };
+    const gone = distance(anchor.at, at);
+    if (coords.speed > 1 || gone > Math.max(acc * 1.5, .03)) {
+      const pace = coords.speed > 1 ? coords.speed * 3.6 : gone / Math.max((Date.now() - anchor.t) / 3.6e6, .0005);
+      // indoors the reported position can leap about, which looks like impossible speed
+      if (!first && pace < 180) { movedAt = Date.now(); kmh = pace; }
+      anchor = { at, t: Date.now() };
+    }
+    fix = { at, acc };
+    me.setLngLat(at).addTo(map);
+    return first;
   }
 
   const api = {
@@ -184,49 +230,63 @@ export async function createTrip({ el, places, colours, onUpdate, onPass }) {
       pins.forEach(p => p.el.classList.toggle('on', stops.some(s => s.id === p.id)));
       map.getSource('road').setData({ type: 'LineString', coordinates: road.pts });
       api.vehicle(kind);
-      car.addTo(map);
-      const station = pins.some(p => p.id === to);
       endEl.textContent = name;
-      if (station) end.remove(); else end.setLngLat(road.at(1)).addTo(map);
+      if (pins.some(p => p.id === to)) end.remove(); else end.setLngLat(road.at(1)).addTo(map);
+      if (watch !== null) {
+        const here = fix ? road.near(fix.at).f : 0;
+        stops.forEach(s => { s.done = s.f <= here; });
+        live();
+      } else { car.addTo(map); draw(); }
       overview();
-      draw();
       return stops.map(s => s.id);
     },
     vehicle(kind) { carEl.innerHTML = carSvg(kind); },
     play() {
-      if (!road || calm) return overview();
+      if (!road || watch !== null) return;
+      if (calm) return overview();
       if (f >= 1) { f = 0; stops.forEach(s => { s.done = false; }); }
-      api.untrack();
       playing = true; ease = 0; last = performance.now();
       map.stop();
       raf ||= requestAnimationFrame(frame);
       draw();
     },
-    pause() { playing = false; cancelAnimationFrame(raf); raf = 0; if (road) draw(); },
+    pause() { playing = false; cancelAnimationFrame(raf); raf = 0; if (road && watch === null) draw(); },
     seek(v) {
+      if (watch !== null) return;
       f = v;
       stops.forEach(s => { s.done = s.f <= f; });
       if (!playing) { head = bearing(road.at(f), road.at(f + .004)); if (follow) map.easeTo({ center: road.at(f), duration: 200 }); }
       draw();
     },
-    follow(on) { follow = on; ease = 0; if (!on) overview(); else if (!playing && road) map.easeTo({ center: road.at(f), zoom: chaseZoom(), pitch: 64, bearing: head, duration: 900 }); },
-    track(ok, no) {
-      api.pause();
-      watch = navigator.geolocation.watchPosition(({ coords }) => {
-        const me = [coords.longitude, coords.latitude], n = road.near(me);
-        f = n.f;
-        draw();
-        if (n.km > .3) car.setLngLat(me);
-        if (coords.heading != null && !Number.isNaN(coords.heading)) car.setRotation(head = coords.heading);
-        if (follow) map.easeTo({ center: me, zoom: Math.max(map.getZoom(), 13.5), pitch: 50, bearing: head, duration: 900 });
-        ok({ away: n.km, speed: coords.speed ? coords.speed * 3.6 : 0 });
-      }, () => { api.untrack(); no(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
-      draw();
+    follow(on) {
+      follow = on; ease = 0;
+      if (!on) return overview();
+      if (watch !== null) return fix && map.easeTo({ center: fix.at, zoom: 13.5, pitch: 0, bearing: 0, padding: { left: 0, right: 0, top: 0, bottom: 0 }, duration: 900 });
+      if (!playing && road) map.easeTo({ center: road.at(f), zoom: chaseZoom(), pitch: 64, bearing: head, duration: 900 });
     },
-    untrack() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; },
+    startLive(ready, failed) {
+      api.pause();
+      car.remove();
+      fix = null; movedAt = 0; kmh = 0;
+      watch = navigator.geolocation.watchPosition(p => {
+        if (located(p)) ready(fix.at);
+        else { live(); if (follow && Date.now() - movedAt < 20000) map.easeTo({ center: fix.at, duration: 900 }); }
+      }, e => { if (!fix) { api.stopLive(); failed(e); } }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+      beat = setInterval(live, 5000);
+    },
+    stopLive() {
+      if (watch !== null) navigator.geolocation.clearWatch(watch);
+      clearInterval(beat);
+      watch = null; fix = null;
+      me.remove();
+      map.getSource('sure').setData(empty);
+      map.getSource('link').setData(empty);
+      f = 0;
+      stops.forEach(s => { s.done = false; });
+      if (road) { head = bearing(road.at(0), road.at(.01)); car.addTo(map); draw(); overview(); }
+    },
     get playing() { return playing; },
-    get tracking() { return watch !== null; },
-    get done() { return f >= 1; },
+    get live() { return watch !== null; },
   };
   new ResizeObserver(() => { map.resize(); if (road && !playing) overview(0); }).observe(el);
   return api;
