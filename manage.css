@@ -153,6 +153,10 @@ body.door main{min-height:100vh;align-content:center}
 .warn:hover{background:#f8d0d7}
 #warnings:not(:empty){margin-bottom:22px}
 
+.desk .tick{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px;margin-top:8px}
+.desk .tick input{width:22px;height:22px;accent-color:var(--good)}
+#phone-try{display:inline-flex;align-items:center;min-height:44px;color:var(--good);font-weight:500;text-underline-offset:3px}
+
 /* accounts take the full width */
 body.wide .sign{display:none}
 body.wide .side{grid-column:1/-1}

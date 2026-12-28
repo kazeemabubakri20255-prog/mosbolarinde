@@ -89,6 +89,7 @@ function station(id) {
       ${owner ? `<div class="paid"><label>Cost ₦<input data-k="costs" inputmode="numeric" autocomplete="off" aria-label="What you paid for a litre of ${f.toLowerCase()}" value="${box(cost)}"></label><span></span>${s.prices[f] ? `<button type="button" data-clear aria-label="${d.prices[f] === null ? 'Keep' : 'Clear'} the ${f.toLowerCase()} price">${d.prices[f] === null ? 'Undo' : 'Clear'}</button>` : ''}</div>` : ''}</div>`;
   }).join('');
   ready();
+  phone();
   if (work[id]) shift();
   if (tanks[id]) stock();
 }
@@ -191,7 +192,7 @@ function crew(staff) {
     return li;
   }));
 }
-const said = l => l.what === 'price'
+const said = l => l.what === 'whatsapp' ? l.to ? `WhatsApp number set to ${local(l.to)}` : 'WhatsApp number removed' : l.what === 'price'
   ? l.to === null ? `price removed, was ₦${fmt(l.from)}` : `${l.from ? `₦${fmt(l.from)} to ` : ''}₦${fmt(l.to)}`
   : l.to ? WORDS[l.to].toLowerCase() : 'status removed';
 async function team() {
@@ -199,7 +200,7 @@ async function team() {
   costs = out.costs;
   crew(out.staff);
   $('log').replaceChildren(...out.log.length ? out.log.map(l => {
-    const li = el('li'), what = el('div', `${PLACES[l.station]} ${l.fuel.toLowerCase()}: ${said(l)}`);
+    const li = el('li'), what = el('div', `${PLACES[l.station]}${l.fuel ? ` ${l.fuel.toLowerCase()}` : ''}: ${said(l)}`);
     what.append(el('small', `${l.who}, ${when(l.t)}`));
     li.append(what);
     return li;
@@ -553,6 +554,29 @@ $('spend').addEventListener('submit', async e => {
     f.amount.value = f.note.value = '';
     sheet();
     tell(note, 'Saved.');
+  } catch (err) { if (user) tell(note, err.message, true); }
+  b.disabled = false;
+});
+
+const local = n => n.replace(/^234(\d{3})(\d{3})(\d{4})$/, '0$1 $2 $3');
+function phone() {
+  if (user.role !== 'owner') return;
+  const n = live[at].whatsapp, text = `Hello, this is a test order from the ${PLACES[at]} page.`;
+  $('phone-at').textContent = `WhatsApp number for ${PLACES[at]}`;
+  $('phone').elements.number.value = n ? local(n) : '';
+  $('phone-try').hidden = !n;
+  if (n) $('phone-try').href = `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+  tell($('phone').querySelector('.tell'), '');
+}
+$('phone').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, f = form.elements, note = form.querySelector('.tell'), b = form.querySelector('.btn'), number = f.number.value.trim();
+  b.disabled = true;
+  try {
+    for (const station of f.all.checked ? Object.keys(PLACES) : [at]) live = (await call('update', 'POST', { station, whatsapp: number })).stations;
+    phone();
+    tell(note, number ? 'Saved. Orders on the website now go to this number.' : 'Number removed.');
+    await team();
   } catch (err) { if (user) tell(note, err.message, true); }
   b.disabled = false;
 });

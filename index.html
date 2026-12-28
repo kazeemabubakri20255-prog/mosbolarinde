@@ -377,7 +377,7 @@ button,input,select{font:inherit;color:inherit}
 
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 <script type="module">
-// Edit this block when the real details come in. whatsapp: digits only, e.g. 2348012345678
+// Edit this block when the real details come in. Prices and WhatsApp numbers are set on the manager page
 const stations = {
   ibadan: {
     brand: 'Mosbolarinde', place: 'Ibadan', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [7.32568, 3.84582],
@@ -458,6 +458,7 @@ async function refresh() {
   let any = false;
   for (const [id, s] of Object.entries(stations)) {
     const n = now.stations[id];
+    if (n && n.whatsapp !== s.whatsapp) { s.whatsapp = n.whatsapp; write(); }
     if (!n?.at || n.at === s.at) continue;
     any = true;
     for (const [f, first] of Object.entries(s.sample ??= { ...s.prices })) {

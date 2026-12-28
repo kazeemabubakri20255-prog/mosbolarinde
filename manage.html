@@ -74,6 +74,15 @@
         <button class="alert" type="button" id="nudge" hidden><b>Get your recovery code</b>It's the only way back in if you forget your password.</button>
         <div id="warnings"></div>
         <div class="grid" id="grid"></div>
+        <form id="phone">
+          <h2 id="phone-at"></h2>
+          <p>Fuel orders from the website open a chat with this number. Everyone who visits the site can see it.</p>
+          <div class="ask"><label>Number<input name="number" type="tel" autocomplete="off" placeholder="0803 123 4567"></label>
+          <button class="btn">Save number</button></div>
+          <label class="tick"><input name="all" type="checkbox" checked>Use it for all three stations</label>
+          <p class="tell" role="status"></p>
+          <a id="phone-try" target="_blank" rel="noopener noreferrer" hidden>Send a test order to this number</a>
+        </form>
       </div>
 
       <div role="tabpanel" id="work" aria-labelledby="tab-work" hidden>

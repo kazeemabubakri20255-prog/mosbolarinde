@@ -120,12 +120,13 @@ export async function whoIs(request) {
 
 export async function readLive() {
   const [flat] = await redis(['HGETALL', 'live']);
-  const out = Object.fromEntries(STATIONS.map(s => [s, { prices: {}, stock: {}, at: 0, priceAt: 0 }]));
+  const out = Object.fromEntries(STATIONS.map(s => [s, { prices: {}, stock: {}, whatsapp: '', at: 0, priceAt: 0 }]));
   for (let i = 0; i < (flat?.length ?? 0); i += 2) {
     const [s, f, what] = flat[i].split(':');
     if (!out[s]) continue;
     if (what === 'price') out[s].prices[f] = Number(flat[i + 1]);
     else if (what === 'stock') out[s].stock[f] = flat[i + 1];
+    else if (f === 'whatsapp') out[s].whatsapp = flat[i + 1];
     else if (f === 'at' || f === 'priceAt') out[s][f] = Number(flat[i + 1]);
   }
   return out;
