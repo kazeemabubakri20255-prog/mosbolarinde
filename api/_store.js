@@ -72,13 +72,17 @@ export function same(a, b) {
 
 export const newMark = () => randomBytes(9).toString('base64url');
 
-// saves a new password and signs every device out
-export async function setPassword(name, password) {
+export async function account(name) {
   const [raw] = await redis(['HGET', 'users', name]);
+  return raw ? JSON.parse(raw) : null;
+}
+// changes an account and signs every device out of it
+export async function reseal(name, change) {
   const mark = newMark();
-  await redis(['HSET', 'users', name, JSON.stringify({ ...JSON.parse(raw), pass: await seal(password), mark })]);
+  await redis(['HSET', 'users', name, JSON.stringify({ ...await account(name), ...change, mark })]);
   return mark;
 }
+export const setPassword = async (name, password, more) => reseal(name, { pass: await seal(password), ...more });
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ0123456789';
 const codeHash = code => createHash('sha256').update(String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')).digest('hex');

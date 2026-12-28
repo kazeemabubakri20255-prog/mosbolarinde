@@ -19,6 +19,10 @@ Website for the Ibadan, Sotubo and Sagamu stations. Static pages plus a few Verc
 
 Until then the site shows sample prices.
 
+## Two-step sign-in
+
+The owner can turn it on from the Security tab, once a recovery code exists. `api/_code.js` checks six digit codes from any authenticator app. Each code works once, and five wrong ones in a row stop sign-in for 15 minutes. If the phone is lost, the recovery code sets a new password and turns it off.
+
 ## Closing a shift
 
 The owner adds each pump with its current meter reading. Staff type the closing reading and count the money without seeing the expected amount, then the page shows any shortage. If the price changed during the shift it asks for the meter at each change. Only the owner can undo a closing, and only the newest one.

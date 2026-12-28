@@ -1,3 +1,4 @@
+import { SLOW, WRONG, checkCode } from './_code.js';
 import { tellOwner } from './_mail.js';
 import { body, cleanName, fail, goodPassword, ipOf, json, newCode, opens, redis, route, setPassword, signIn, tooMany, useCode, whoIs } from './_store.js';
 
@@ -27,7 +28,7 @@ export const PUT = route(async request => {
   if (!goodPassword(password)) return fail(400, SHORT);
   const [owner] = await redis(['GET', 'owner']);
   if (!owner || cleanName(name) !== owner || !await useCode(code)) return fail(401, 'That name or recovery code is not right.');
-  const mark = await setPassword(owner, password);
+  const mark = await setPassword(owner, password, { totp: undefined });
   await warn('Your recovery code was used to set a new password', mark);
   return json({ user: { name: owner, role: 'owner' }, code: await newCode() }, 200, await signIn(owner, mark));
 });
@@ -38,6 +39,11 @@ export const PATCH = route(async request => {
   if (user?.role !== 'owner') return fail(user ? 403 : 401, 'Only the owner can do this.');
   if (await tooMany(`check:${user.name}`, 8, 900)) return fail(429, 'Too many tries. Wait 15 minutes, then try again.');
   const [raw] = await redis(['HGET', 'users', user.name]);
-  if (!await opens((await body(request)).password, JSON.parse(raw).pass)) return fail(403, 'That password is not right.');
+  const { password, code } = await body(request), { pass, totp } = JSON.parse(raw);
+  if (!await opens(password, pass)) return fail(403, 'That password is not right.');
+  if (totp) {
+    const said = await checkCode(user.name, totp, code);
+    if (said !== 'ok') return said === 'slow' ? fail(429, SLOW) : fail(403, WRONG);
+  }
   return json({ code: await newCode() });
 });

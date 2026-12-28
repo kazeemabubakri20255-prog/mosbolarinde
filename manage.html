@@ -24,12 +24,13 @@
       <form id="login" hidden>
         <label>Name<input name="name" autocomplete="username" autocapitalize="none" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <label id="login-code" hidden>Code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
         <button class="btn">Sign in</button><p class="tell" role="status"></p>
         <button class="plain" type="button" id="forgot">Forgot your password?</button>
       </form>
 
       <form id="recover" hidden>
-        <p class="note">Owner: use the recovery code you saved. Staff: ask the owner to give you a new password.</p>
+        <p class="note">Owner: use the recovery code you saved. Staff: ask the owner to give you a new password. This also turns off two-step sign-in, for when a phone is lost.</p>
         <label>Name<input name="name" autocomplete="username" autocapitalize="none" required></label>
         <label>Recovery code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
         <label>New password<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
@@ -219,8 +220,31 @@
           <p id="backup-say"></p>
           <output id="code" hidden></output>
           <div class="ask"><label>Your password<input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="six" hidden>Code from your app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
           <button class="btn">Show me a new code</button></div><p class="tell" role="status"></p>
         </form>
+        <div id="two">
+          <h2>Two-step sign-in</h2>
+          <p id="two-say"></p>
+          <form id="two-start"><div class="ask"><label>Your password<input name="password" type="password" autocomplete="current-password" required></label>
+            <button class="btn">Turn it on</button></div><p class="tell" role="status"></p></form>
+          <form id="two-finish" hidden>
+            <ol>
+              <li>Get an authenticator app, such as Google Authenticator, on the owner's phone.</li>
+              <li>Using this on that phone? <a id="two-open">Open the app from here</a>. On another screen, scan this with the app.</li>
+              <li>Type the six digits the app shows.</li>
+            </ol>
+            <div class="scan"><div id="two-qr" role="img" aria-label="QR code for the authenticator app"></div>
+              <div><p>Can't scan? Type this key into the app:</p><output id="two-key"></output>
+              <label>Six digits<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+              <button class="btn">Finish</button></div></div>
+            <p class="tell" role="status"></p>
+          </form>
+          <form id="two-stop" hidden><div class="ask"><label>Your password<input name="password" type="password" autocomplete="current-password" required></label>
+            <label>Code from your app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+            <button class="btn">Turn it off</button></div><p class="tell" role="status"></p></form>
+          <p class="tell" id="two-told" role="status"></p>
+        </div>
         <form id="alerts">
           <h2>Email alerts</h2>
           <p id="alerts-say"></p>

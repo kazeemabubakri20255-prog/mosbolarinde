@@ -64,6 +64,7 @@ function leave(why = '') {
   for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps', 'ledger', 'spent', 'drums', 'moves', 'warnings', 'files']) $(x).replaceChildren();
   document.querySelectorAll('form').forEach(f => f.reset());
   hideCode();
+  askCode(false);
   paint('blue');
   document.body.classList.remove('wide');
   show('login');
@@ -75,7 +76,19 @@ function tab(id) {
   if (id === 'book') books($('book-month').value);
   if (id !== 'safe') hideCode();
 }
-function hideCode() { $('code').textContent = ''; $('code').hidden = true; }
+function hideCode() {
+  if (!$('code').hidden) tell($('backup').querySelector('.tell'), '');
+  $('code').textContent = ''; $('code').hidden = true;
+  hideKey();
+  if (!$('two-finish').hidden) twoStep(false);
+}
+function hideKey() {
+  $('two-key').textContent = ''; $('two-qr').replaceChildren(); $('two-open').removeAttribute('href');
+}
+function askCode(on) {
+  $('login-code').hidden = !on;
+  $('login').elements.code.required = on;
+}
 
 function station(id) {
   at = id;
@@ -671,7 +684,34 @@ function reveal(code) {
   tell($('backup').querySelector('.tell'), "Write it down now and keep it somewhere safe. It won't be shown again.");
 }
 
-async function open(has = false) {
+function twoStep(on) {
+  $('two-say').textContent = on
+    ? 'It is on. Signing in as the owner needs your password and a code from your phone.'
+    : 'It is off. Turn it on and a stolen password is not enough: signing in will also need a code from your phone.';
+  $('two-start').hidden = on;
+  $('two-finish').hidden = true;
+  $('two-stop').hidden = !on;
+  const six = $('backup').querySelector('.six');
+  six.hidden = !on;
+  six.querySelector('input').required = on;
+}
+async function scan({ secret }) {
+  const { default: qrcode } = await import('/vendor/qrcode/qrcode.js');
+  const link = `otpauth://totp/${encodeURIComponent(`Mosbolarinde:${user.name}`)}?secret=${secret}&issuer=Mosbolarinde`;
+  const code = qrcode(0, 'M');
+  code.addData(link);
+  code.make();
+  const n = code.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  $('two-qr').replaceChildren(svg('svg', { viewBox: `-4 -4 ${n + 8} ${n + 8}`, 'shape-rendering': 'crispEdges' }, svg('path', { d })));
+  $('two-key').textContent = secret.replace(/.{4}(?=.)/g, '$& ');
+  $('two-open').href = link;
+  $('two-start').hidden = true;
+  $('two-finish').hidden = false;
+}
+
+async function open(has = false, two = false) {
   const res = await fetch(`/api/state?t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json());
   if (!res.live) throw new Error('The station records are not answering. Refresh the page in a minute.');
   live = res.stations;
@@ -683,7 +723,7 @@ async function open(has = false) {
   $('hello').textContent = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first[0].toUpperCase()}${first.slice(1)}`;
   $('me').value = user.name;
   [work, tanks] = (await Promise.all([call('shifts'), call('tanks')])).map(r => r.stations);
-  if (owner) { await team(); grid(); backup(has); copies(); alerts(); }
+  if (owner) { await team(); grid(); backup(has); twoStep(two); copies(); alerts(); }
   for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'tank', 'book'].includes(t);
   leaf = owner ? 'every' : user.station;
   shelf(mine, owner);
@@ -699,6 +739,7 @@ $('out').addEventListener('click', async () => {
 });
 $('forgot').addEventListener('click', () => show('recover'));
 $('back').addEventListener('click', () => show('login'));
+$('login').elements.name.addEventListener('input', () => askCode(false));
 $('nudge').addEventListener('click', () => { tab('safe'); $('backup').querySelector('input').focus(); });
 for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => tab(t));
 document.querySelector('.tabs').addEventListener('keydown', e => {
@@ -710,21 +751,33 @@ document.querySelector('.tabs').addEventListener('keydown', e => {
 });
 addEventListener('beforeunload', e => { if (Object.values(drafts).some(d => Object.values(d).some(x => Object.keys(x).length))) e.preventDefault(); });
 
-const submit = (id, path, method, done) => $(id).addEventListener('submit', async e => {
+const submit = (id, path, method, done, more) => $(id).addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target, note = form.querySelector('.tell'), b = form.querySelector('.btn');
   b.disabled = true;
   tell(note, '');
   try {
-    const out = await call(path, method, Object.fromEntries(new FormData(form)));
-    form.reset();
+    const out = await call(path, method, { ...Object.fromEntries(new FormData(form)), ...more });
+    if (out.code !== true) form.reset();
     await done(out, note);
   } catch (err) { tell(note, err.message, true); }
   b.disabled = false;
 });
 // a fresh session read also says whether a recovery code exists
-const enter = async out => { user = out.user; await open((await call('session')).backup); };
-submit('login', 'session', 'POST', enter);
+const enter = async out => {
+  user = out.user;
+  const now = await call('session');
+  await open(now.backup, now.twoStep);
+};
+submit('login', 'session', 'POST', async (out, note) => {
+  if (!out.code) { askCode(false); return enter(out); }
+  askCode(true);
+  $('login').elements.code.focus();
+  tell(note, 'Now type the code from your phone.');
+});
+submit('two-start', 'session', 'PUT', scan, { want: 'start' });
+submit('two-finish', 'session', 'PUT', () => { twoStep(true); hideKey(); tell($('two-told'), 'Two-step sign-in is on. Other devices have been signed out.'); }, { want: 'finish' });
+submit('two-stop', 'session', 'PUT', () => { twoStep(false); tell($('two-told'), 'Two-step sign-in is off.'); }, { want: 'stop' });
 submit('setup', 'setup', 'POST', enter);
 submit('recover', 'password', 'PUT', async out => { await enter(out); tab('safe'); reveal(out.code); });
 submit('add', 'staff', 'POST', (out, note) => { crew(out.staff); tell(note, 'Added. Give them their name and password yourself.'); });
@@ -736,5 +789,5 @@ document.body.classList.add('door');
 try {
   const out = await call('session');
   user = out.user;
-  if (user) await open(out.backup); else show(out.setup ? 'setup' : 'login');
+  if (user) await open(out.backup, out.twoStep); else show(out.setup ? 'setup' : 'login');
 } catch (err) { show('wait'); $('wait').textContent = err.message; }

@@ -163,6 +163,16 @@ body.door main{min-height:100vh;align-content:center}
 #files form{align-items:end}
 #files form label{margin:0}
 
+#two{border-top:1px solid var(--line);margin-top:24px;padding-top:22px}
+#two form{margin:0;padding:0;border:0}
+#two ol{margin:14px 0 18px;padding-left:22px;display:grid;gap:8px}
+#two a{color:var(--good);font-weight:500;text-underline-offset:3px}
+.scan{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+#two-qr{background:#fff;border:1px solid var(--line);border-radius:8px}
+#two-qr svg{display:block;width:100%}
+#two-key{display:block;margin:6px 0 4px;font-weight:600;font-size:18px;letter-spacing:.03em;overflow-wrap:anywhere}
+@media(max-width:640px){.scan{grid-template-columns:minmax(0,1fr)}#two-qr{max-width:220px}}
+
 /* accounts take the full width */
 body.wide .sign{display:none}
 body.wide .side{grid-column:1/-1}
