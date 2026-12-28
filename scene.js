@@ -19,6 +19,15 @@ const STOPS = [
   { eye: [-5.2, 1.35, 13.4], at: [-13, 2.05, 3.2], fov: 44, via: [-.5, 3, 4] },
 ];
 
+// upright screens see a narrow slice, so they stand somewhere else
+const TALL = [
+  { eye: [15, 1.45, 15.6], at: [1.6, 3.5, .8], fov: 72 },
+  { eye: [1.5, 1.7, 8.2], at: [-1.9, 1.35, 2.2], fov: 52 },
+  { eye: [9.4, 1.6, 21.4], at: [15.8, 1.9, 11.6], fov: 58 },
+  { eye: [2, 1.65, -4.2], at: [-.6, 2.3, -12.4], fov: 72, via: [-3, 3.2, 12] },
+  { eye: [-4.4, 1.35, 15.2], at: [-12.6, 1.9, 3.2], fov: 58, via: [-.5, 3, 4] },
+];
+
 const load = (loader, url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
 
 function canvas(w, h, draw) {
@@ -525,17 +534,16 @@ export async function createStation(el, first) {
   const cam = new THREE.PerspectiveCamera(40, 1, .3, 400);
   const eye = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), end = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const state = { at: 0, want: 0, yaw: 0, wantYaw: 0 };
-  let W2 = 1, H2 = 1, raf = 0, quality = 1, last = 0, slow = 0, seen = 0;
+  let W2 = 1, H2 = 1, raf = 0, quality = 1, last = 0, slow = 0, seen = 0, ratio = 0, rest = 0;
 
   function place() {
-    const i = Math.min(Math.floor(state.at), STOPS.length - 2), k = state.at - i, e = k * k * (3 - 2 * k);
-    const p = STOPS[i], q = STOPS[i + 1];
+    const stops = W2 / H2 < .8 ? TALL : STOPS, i = Math.min(Math.floor(state.at), stops.length - 2), k = state.at - i, e = k * k * (3 - 2 * k);
+    const p = stops[i], q = stops[i + 1];
     eye.fromArray(p.eye);
     if (q.via) eye.lerp(a.fromArray(q.via), e).lerp(b.fromArray(q.via).lerp(end.fromArray(q.eye), e), e);
     else eye.lerp(a.fromArray(q.eye), e);
     at.fromArray(p.at).lerp(a.fromArray(q.at), e);
-    const tall = W2 / H2 < .8;
-    cam.fov = (p.fov + (q.fov - p.fov) * e) * (tall ? 1.38 : 1);
+    cam.fov = p.fov + (q.fov - p.fov) * e;
     const s0 = p.shift ?? .17, shift = s0 + ((q.shift ?? .17) - s0) * e;
     eye.sub(at).applyAxisAngle(up, state.yaw).add(at);
     eye.y = Math.max(eye.y, .6);
@@ -554,29 +562,43 @@ export async function createStation(el, first) {
     seen++;
     if (gap > 24) slow++;
     if (seen < 24) return;
-    if (slow > 10 && quality > .55) { quality *= .8; size(); }
+    if (slow > 10 && quality > .65) quality *= .85;
     seen = slow = 0;
   }
-  function size() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, W2 < 700 ? 1.75 : 1.5) * quality);
+  function size(want) {
+    if (want === ratio) return;
+    ratio = want;
+    renderer.setPixelRatio(want);
     renderer.setSize(W2, H2, false);
+  }
+  // lighter while the camera moves, then one full-sharpness frame once it rests
+  const moving = () => Math.min(devicePixelRatio, W2 < 700 ? 1.9 : 1.5) * quality;
+  const resting = () => Math.max(Math.min(devicePixelRatio, 3, Math.sqrt(5e6 / (W2 * H2))), moving());
+  function settle() {
+    if (raf) return;
+    size(resting());
+    renderer.render(scene, cam);
+    last = 0;
   }
   function tick(now) {
     raf = 0;
+    clearTimeout(rest);
+    const gap = Math.min(last ? now - last : 16, 250), ease = k => 1 - Math.exp(-gap * k);
     pace(now);
-    state.at += (state.want - state.at) * .11;
-    state.yaw += (state.wantYaw - state.yaw) * .14;
-    const still = Math.abs(state.want - state.at) < .0006 && Math.abs(state.wantYaw - state.yaw) < .0006;
+    size(moving());
+    state.at += (state.want - state.at) * ease(.007);
+    state.yaw += (state.wantYaw - state.yaw) * ease(.009);
+    const still = Math.abs(state.want - state.at) < .001 && Math.abs(state.wantYaw - state.yaw) < .001;
     if (still) { state.at = state.want; state.yaw = state.wantYaw; }
     place();
     renderer.render(scene, cam);
-    if (!still) wake();
+    if (still) { last = 0; rest = setTimeout(settle, 160); } else wake();
   }
   const wake = () => { raf ||= requestAnimationFrame(tick); };
 
   function resize() {
     W2 = el.clientWidth; H2 = el.clientHeight;
-    size();
+    ratio = 0;
     wake();
   }
 
@@ -623,6 +645,7 @@ export async function createStation(el, first) {
   livery(first.livery, first.prices, first.stock);
   new ResizeObserver(resize).observe(el);
   resize();
+  size(moving());
   place();
   renderer.render(scene, cam);
 
