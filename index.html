@@ -437,7 +437,7 @@ async function trend() {
   const id = current, fuel = $('kind').value;
   $('trend').hidden = true;
   if (!stations[id].confirmed) return;
-  const all = await fetch(`/api/history?station=${id}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const all = await fetch(`/api/state?history=${id}`).then(r => r.ok ? r.json() : null).catch(() => null);
   const pts = all?.[fuel];
   if (!pts || pts.length < 2 || id !== current || fuel !== $('kind').value) return;
   $('trend').hidden = false;

@@ -1,4 +1,6 @@
-import { STATIONS, body, fail, json, lagosDay, opens, redis, route, tooMany, whoIs } from './_store.js';
+import { tellOwner, summary } from './_mail.js';
+import { tanksAt } from './_shift.js';
+import { STATIONS, body, bookKey, fail, json, lagosDay, opens, pairs, redis, route, tooMany, whoIs } from './_store.js';
 import { all, connected, isName, open, restore, save, tidy } from './_backup.js';
 
 const OFF = 'Backups are not connected yet.';
@@ -12,9 +14,20 @@ async function nightly() {
   const [first] = await redis(['SET', `backup:${day}`, '1', 'NX', 'EX', 172800]);
   if (!first) return json({ made: false });
   try { await save(day, now); }
-  catch (err) { await redis(['DEL', `backup:${day}`]); throw err; }
+  catch (err) {
+    await redis(['DEL', `backup:${day}`]);
+    await tellOwner(() => ({ subject: "Tonight's backup did not work", parts: [{ head: "Tonight's backup did not work", bad: true }, { text: 'Open the Security page and press Back up now.' }] }), `nobackup-${day}`);
+    throw err;
+  }
+  await tellOwner(set => set.nightly && report(day), `night-${day}`);
   await tidy(now).catch(err => console.error(err));
   return json({ made: true });
+}
+
+async function report(day) {
+  const flat = await redis(...STATIONS.map(s => ['HGETALL', bookKey(s, day)])), tanks = await Promise.all(STATIONS.map(tanksAt));
+  const books = Object.fromEntries(STATIONS.map((s, i) => [s, Object.values(pairs(flat[i])).map(v => JSON.parse(v)).map(e => ({ ...e, today: (e.day ?? lagosDay(e.t)) === day }))]));
+  return { subject: 'Today at your stations', parts: summary(day, books, Object.fromEntries(STATIONS.map((s, i) => [s, tanks[i]]))) };
 }
 
 export const GET = route(async request => {

@@ -30,6 +30,10 @@ The owner adds each pump with its current meter reading. Staff type the closing 
 
 `api/books.js` keeps one book per station per month: every closing and every other payment. Cancelled entries stay in the book and stop counting. `ledger.js` turns a book into daily rows and `xlsx.js` writes the Excel file in the browser, with one sheet per station, one for all three with live formulas, and one listing every entry. Staff only see and download their own entries.
 
+## Email alerts
+
+`api/_mail.js` sends through Resend. Add `RESEND_API_KEY` (a key with sending access only) in Vercel. Until a domain is verified at Resend it only delivers to the email that account was opened with. After that, set `MAIL_FROM`, for example `Stations <alerts@example.com>`. The owner chooses the address and limits on the Security tab.
+
 ## Backups
 
 `api/backup.js` copies every station record to a private Vercel Blob store each night at about 10:30 pm, and whenever the owner asks. Nightly copies are kept for two months, plus the first of every month. Restoring needs the owner's password and saves the current state first. Logins are never in a backup, so after losing the whole database, set `SETUP_KEY`, create the owner again and then restore.

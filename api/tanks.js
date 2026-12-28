@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { FUELS, STATIONS, body, bookKey, fail, json, lagosDay, pairs, redis, route, stockKey, tooMany, whoIs } from './_store.js';
+import { PLACES, litresOf, lowTank, tellOwner } from './_mail.js';
 import { alone, litres, tanksAt } from './_shift.js';
 
 const DAY = 86400000;
@@ -51,7 +52,8 @@ export const POST = route(async request => {
   if (await tooMany(`tank:${user.name}`, 60, 3600)) return fail(429, 'Too many entries. Wait an hour, then try again.');
   const k = `${station}:${fuel}`;
 
-  return alone(station, async () => {
+  let news = null;
+  const answer = await alone(station, async () => {
     const tank = (await tanksAt(station))[fuel], now = Date.now(), day = lagosDay(now), id = newId();
     const record = r => ['HSET', stockKey(station, day), id, JSON.stringify({ id, t: now, day, station, fuel, who: user.name, note: note.trim(), ...r })];
 
@@ -71,6 +73,7 @@ export const POST = route(async request => {
       if (found === null || found > tank.size) return fail(400, 'Check the reading. It is more than the tank holds.');
       const { level, ...kept } = tank;
       await redis(['HSET', 'level', k, found], ['HSET', 'tanks', k, JSON.stringify({ ...kept, at: now })], record({ type: 'measure', litres: found, expected: level, gap: found - level }));
+      news = { id, lost: level - found, how: `The records said ${litresOf(level)}, but the dipstick shows ${litresOf(found)}.`, what: 'missing from the tank', low: level > tank.low && found <= tank.low, left: found };
       return reply(user, station, 201);
     }
 
@@ -81,8 +84,17 @@ export const POST = route(async request => {
     if (!Number.isInteger(paid) || paid < 0 || paid > 500_000_000) return fail(400, 'Check the amount paid.');
     await redis(['HINCRBY', 'level', k, came], record({ type: 'delivery', litres: came, bill, paid }),
       ...paid ? [['HSET', bookKey(station, day), id, JSON.stringify({ type: 'out', id, t: now, day, station, kind: 'Fuel bought', amount: paid, note: `${came / 100} L of ${fuel.toLowerCase()}${note.trim() ? `, ${note.trim()}` : ''}`, who: user.name })]] : []);
+    news = { id, lost: bill - came, how: `The waybill said ${litresOf(bill)}, but ${litresOf(came)} entered the tank.`, what: 'short on a delivery' };
     return reply(user, station, 201);
   });
+  if (news) await tellOwner(set => {
+    const lost = news.lost >= set.missing * 100, title = `${PLACES[station]} ${fuel.toLowerCase()}: ${litresOf(news.lost)} ${news.what}`;
+    return {
+      subject: lost ? title : `${PLACES[station]} ${fuel.toLowerCase()} is running low`,
+      parts: [...lost ? [{ head: title, bad: true }, { text: news.how }, { rows: [['Recorded by', user.name], ...note.trim() ? [['Details', note.trim()]] : []] }] : [], ...news.low ? lowTank(station, fuel, news.left) : []],
+    };
+  }, `tank-${news.id}`);
+  return answer;
 });
 
 export const DELETE = route(async request => {

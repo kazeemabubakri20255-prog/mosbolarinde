@@ -1,6 +1,9 @@
+import { tellOwner } from './_mail.js';
 import { body, cleanName, fail, goodPassword, ipOf, json, newCode, opens, redis, route, setPassword, signIn, tooMany, useCode, whoIs } from './_store.js';
 
 const SHORT = 'Use a password of at least 10 characters.';
+
+const warn = (what, mark) => tellOwner(() => ({ subject: what, parts: [{ head: what, bad: true }, { text: 'If this was you, there is nothing to do. If it was not, use your recovery code to take the account back, then check the Staff and Changes pages.' }] }), `password-${mark}`);
 
 // change it while signed in
 export const POST = route(async request => {
@@ -13,6 +16,7 @@ export const POST = route(async request => {
   if (!goodPassword(password)) return fail(400, SHORT);
   if (password === current) return fail(400, 'Choose a password you are not using now.');
   const mark = await setPassword(user.name, password);
+  if (user.role === 'owner') await warn('Your password was changed', mark);
   return json({ user }, 200, await signIn(user.name, mark));
 });
 
@@ -24,6 +28,7 @@ export const PUT = route(async request => {
   const [owner] = await redis(['GET', 'owner']);
   if (!owner || cleanName(name) !== owner || !await useCode(code)) return fail(401, 'That name or recovery code is not right.');
   const mark = await setPassword(owner, password);
+  await warn('Your recovery code was used to set a new password', mark);
   return json({ user: { name: owner, role: 'owner' }, code: await newCode() }, 200, await signIn(owner, mark));
 });
 

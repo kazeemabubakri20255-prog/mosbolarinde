@@ -157,6 +157,7 @@ body.door main{min-height:100vh;align-content:center}
 .desk .tick input{width:22px;height:22px;accent-color:var(--good)}
 #phone-try{display:inline-flex;align-items:center;min-height:44px;color:var(--good);font-weight:500;text-underline-offset:3px}
 
+#alerts .plain{color:var(--good);font-weight:500;padding:0 14px}
 #copies .booktop{margin:0}
 #copies .tell:not(:empty){margin:12px 0 0}
 #files form{align-items:end}

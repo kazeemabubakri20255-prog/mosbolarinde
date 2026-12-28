@@ -306,7 +306,7 @@ function shift() {
     return li;
   }));
 }
-for (const box of [...['cash', 'pos', 'transfer', 'out'].map(n => $('closing').elements[n]), $('spend').elements.amount, $('fill').elements.paid]) box.addEventListener('input', e => {
+for (const box of [...['cash', 'pos', 'transfer', 'out'].map(n => $('closing').elements[n]), $('spend').elements.amount, $('fill').elements.paid, $('alerts').elements.short]) box.addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').slice(0, 9);
   e.target.value = d ? `₦${fmt(Number(d))}` : '';
 });
@@ -585,6 +585,29 @@ $('phone').addEventListener('submit', async e => {
   b.disabled = false;
 });
 
+async function alerts(set) {
+  const f = $('alerts').elements;
+  try { set ??= await call('alerts'); } catch (err) { return tell($('alerts').querySelector('.tell'), err.message, true); }
+  f.email.value = set.email; f.short.value = `₦${fmt(set.short)}`; f.missing.value = fmt(set.missing); f.nightly.checked = set.nightly;
+  $('alerts-try').hidden = !set.connected || !set.email;
+  $('alerts-say').textContent = set.connected
+    ? 'You get an email when a shift is short, fuel is missing, a tank runs low or your password changes.'
+    : "Email isn't connected yet. You can save your settings now, and they start working once it is.";
+}
+$('alerts').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.elements, note = e.target.querySelector('.tell'), count = x => Number(x.value.replace(/\D/g, ''));
+  try { await alerts(await call('alerts', 'POST', { email: f.email.value, short: count(f.short), missing: count(f.missing), nightly: f.nightly.checked })); tell(note, 'Saved.'); }
+  catch (err) { if (user) tell(note, err.message, true); }
+});
+$('alerts-try').addEventListener('click', async e => {
+  const note = $('alerts').querySelector('.tell');
+  e.target.disabled = true;
+  try { await call('alerts', 'PUT', {}); tell(note, "Sent. Check the inbox, and the spam folder if it isn't there."); }
+  catch (err) { if (user) tell(note, err.message, true); }
+  e.target.disabled = false;
+});
+
 const fileName = f => {
   const day = new Date(f.name.slice(0, 10)).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return f.name.includes('by-hand') ? `${day}, made by you` : f.name.includes('before-restore') ? `${day}, before a restore` : `${day}, nightly`;
@@ -660,7 +683,7 @@ async function open(has = false) {
   $('hello').textContent = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first[0].toUpperCase()}${first.slice(1)}`;
   $('me').value = user.name;
   [work, tanks] = (await Promise.all([call('shifts'), call('tanks')])).map(r => r.stations);
-  if (owner) { await team(); grid(); backup(has); copies(); }
+  if (owner) { await team(); grid(); backup(has); copies(); alerts(); }
   for (const t of TABS) $(`tab-${t}`).hidden = !owner && !['work', 'tank', 'book'].includes(t);
   leaf = owner ? 'every' : user.station;
   shelf(mine, owner);

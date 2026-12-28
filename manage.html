@@ -221,6 +221,19 @@
           <div class="ask"><label>Your password<input name="password" type="password" autocomplete="current-password" required></label>
           <button class="btn">Show me a new code</button></div><p class="tell" role="status"></p>
         </form>
+        <form id="alerts">
+          <h2>Email alerts</h2>
+          <p id="alerts-say"></p>
+          <div class="three">
+            <label>Send them to<input name="email" type="email" autocomplete="email"></label>
+            <label>Shortage of at least<input name="short" inputmode="numeric" autocomplete="off" required></label>
+            <label>Missing fuel, litres<input name="missing" inputmode="numeric" autocomplete="off" required></label>
+          </div>
+          <label class="tick"><input name="nightly" type="checkbox">Also send one summary of all three stations every night</label>
+          <button class="btn">Save alerts</button>
+          <button class="plain" type="button" id="alerts-try" hidden>Send a test email</button>
+          <p class="tell" role="status"></p>
+        </form>
         <div class="moves" id="copies">
           <div class="booktop"><div><h2>Backups</h2><p id="copies-say"></p></div><button class="btn" type="button" id="copy-now">Back up now</button></div>
           <p class="tell" id="copies-told" role="status"></p>

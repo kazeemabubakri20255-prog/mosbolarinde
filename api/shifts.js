@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { STATIONS, body, bookKey, fail, json, lagosDay, redis, route, tooMany, whoIs } from './_store.js';
+import { PLACES, lowTank, naira as money, tellOwner } from './_mail.js';
 import { alone, litres, measure, priceHistory, pricesSince, pumpsAt, tanksAt } from './_shift.js';
 
 const naira = v => Number.isInteger(v) && v >= 0 && v <= 500_000_000;
@@ -38,7 +39,8 @@ export const POST = route(async request => {
   if (!Array.isArray(lines) || !lines.length || lines.length > 24 || new Set(lines.map(l => l?.id)).size !== lines.length) return fail(400, 'Fill in at least one pump.');
   if (await tooMany(`shift:${user.name}`, 40, 3600)) return fail(429, 'Too many tries. Wait an hour, then try again.');
 
-  return alone(station, async () => {
+  let shift, ran = [];
+  const answer = await alone(station, async () => {
     const [pumps, history] = await Promise.all([pumpsAt(station), priceHistory(station)]);
     const now = Date.now(), done = [];
     for (const line of lines) {
@@ -56,7 +58,8 @@ export const POST = route(async request => {
     // remembers which tanks it drew from, so undoing it refills the right ones
     const tanks = await tanksAt(station), drew = {};
     for (const l of done) if (tanks[l.fuel]) (drew[l.fuel] ??= { tank: tanks[l.fuel].id, litres: 0 }).litres += l.litres;
-    const shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, out, why: out ? why.trim() : '', gap: paid + out - due, note: note.trim(), drew };
+    ran = Object.entries(drew).map(([fuel, d]) => ({ fuel, left: tanks[fuel].level - d.litres, low: tanks[fuel].level > tanks[fuel].low && tanks[fuel].level - d.litres <= tanks[fuel].low })).filter(t => t.low);
+    shift = { id: randomBytes(6).toString('hex'), t: now, who: user.name, station, lines: done, litres: done.reduce((sum, l) => sum + l.litres, 0), due, cash, pos, transfer, paid, out, why: out ? why.trim() : '', gap: paid + out - due, note: note.trim(), drew };
     await redis(
       ...done.map(l => ['HSET', 'pumps', l.id, JSON.stringify({ station, name: l.name, fuel: l.fuel, meter: l.close, at: now })]),
       ['LPUSH', `shifts:${station}`, JSON.stringify(shift)], ['LTRIM', `shifts:${station}`, 0, 999],
@@ -65,6 +68,15 @@ export const POST = route(async request => {
     );
     return json({ shift, stations: { [station]: await view(user, station) } }, 201);
   });
+  if (answer.status === 201) await tellOwner(set => {
+    const short = -shift.gap >= set.short, tanks = ran.flatMap(t => lowTank(station, t.fuel, t.left));
+    return {
+      subject: short ? `${PLACES[station]} shift is short by ${money(shift.gap)}` : `${PLACES[station]} ${ran.map(t => t.fuel.toLowerCase()).join(' and ')} is running low`,
+      parts: [...short ? [{ head: `${PLACES[station]} shift is short by ${money(shift.gap)}`, bad: true }, { rows: [['Closed by', shift.who], ['Should have', money(shift.due)], ['Cash', money(shift.cash)], ['POS', money(shift.pos)], ['Transfer', money(shift.transfer)],
+        ...shift.out ? [[`Paid out for ${shift.why}`, money(shift.out)]] : [], ...shift.note ? [['Note', shift.note]] : []] }] : [], ...tanks],
+    };
+  }, `shift-${shift.id}`);
+  return answer;
 });
 
 // takes back the newest closing and returns its pumps to where they were
