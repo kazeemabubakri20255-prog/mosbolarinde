@@ -17,7 +17,7 @@ export const GET = owner(async () => {
 export const POST = owner(async request => {
   const { name, password, station } = await body(request);
   const user = cleanName(name);
-  if (!user) return fail(400, 'Use 3 to 24 letters or numbers for the name, with no spaces.');
+  if (!user) return fail(400, 'Use 3 to 40 letters or numbers for the name.');
   if (!goodPassword(password)) return fail(400, 'Use a password of at least 8 characters.');
   if (!STATIONS.includes(station)) return fail(400, 'Choose a station.');
   const [added] = await redis(['HSETNX', 'users', user, JSON.stringify({ role: 'staff', station, pass: await seal(password) })]);

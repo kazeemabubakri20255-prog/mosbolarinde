@@ -7,7 +7,7 @@ export const POST = route(async request => {
   if (!process.env.SETUP_KEY || process.env.SETUP_KEY.length < 12) return fail(503, 'Add a SETUP_KEY of at least 12 characters in Vercel first.');
   if (!same(key ?? '', process.env.SETUP_KEY)) return fail(401, 'That setup key is not right.');
   const user = cleanName(name);
-  if (!user) return fail(400, 'Use 3 to 24 letters or numbers for the name, with no spaces.');
+  if (!user) return fail(400, 'Use 3 to 40 letters or numbers for the name.');
   if (!goodPassword(password)) return fail(400, 'Use a password of at least 8 characters.');
   const [won] = await redis(['SET', 'owner', user, 'NX']);
   if (!won) return fail(409, 'The owner has already been set up. Sign in instead.');

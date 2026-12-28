@@ -43,7 +43,7 @@ export async function body(request) {
   try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
 
-export const cleanName = v => { const n = String(v ?? '').trim().toLowerCase(); return /^[a-z0-9._-]{3,24}$/.test(n) ? n : null; };
+export const cleanName = v => { const n = String(v ?? '').trim().toLowerCase().replace(/\s+/g, '.'); return /^[a-z0-9._-]{3,40}$/.test(n) ? n : null; };
 export const goodPassword = v => typeof v === 'string' && v.length >= 8 && v.length <= 200;
 
 export async function seal(password) {
