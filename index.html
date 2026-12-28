@@ -147,9 +147,9 @@ button,input,select{font:inherit;color:inherit}
 .drive .gps{display:block;margin:12px auto 0;min-height:44px;padding:0;border:0;background:none;font-weight:500;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 .drive .note{margin-top:4px;font-size:15px;color:var(--soft);text-align:center}
 .dock{position:absolute;z-index:2;right:max(4vw,18px,calc((100vw - 1320px)/2 + 4vw));left:calc(max(4vw,18px,calc((100vw - 1320px)/2 + 4vw)) + 392px);bottom:34px;background:var(--brand);color:#fff;border-radius:18px;padding:20px 26px 18px;transition:background .5s}
-.dock dl{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:10px 24px;margin:0}
+.dock dl{display:grid;grid-template-columns:repeat(3,auto) auto;justify-content:space-between;gap:10px 20px;margin:0}
 .dock dt{font-size:15px}
-.dock dd{margin:2px 0 0;font-size:clamp(22px,2vw,30px);line-height:1.15;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dock dd{margin:2px 0 0;white-space:nowrap;font-size:clamp(21px,1.8vw,28px);line-height:1.15;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .dock div.go{display:flex;align-items:center;gap:16px;margin-top:14px}
 .dock button{min-height:44px;padding:0 18px;border:1.5px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:500;cursor:pointer;flex:none}
 .dock button[aria-pressed=true]{background:#fff;color:var(--ink)}
