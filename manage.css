@@ -117,7 +117,26 @@ header p{margin-top:8px;font-size:17px}
 #code{display:block;margin-top:14px;padding:16px 18px;border-radius:8px;background:#e3f0ff;font-size:clamp(18px,2vw,25px);font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
 
 body.door main{min-height:100vh;align-content:center}
-body.staff .desk{display:none}
+body.staff .tabs{display:none}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+#today{margin-bottom:28px}
+#today .grid{margin-top:14px}
+#work>form:first-of-type{border:0;margin:0;padding:0}
+#closed{border-top:1px solid var(--line);margin-top:26px;padding-top:22px}
+#closed .list{margin-top:12px}
+.reading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.reading:first-child{border:0;margin-top:8px}
+.reading b{display:block;font-weight:600;font-size:17px}
+.reading small,.sum small{color:var(--soft);font-size:15px}
+.desk .reading label{margin-top:0}
+.desk .reading .mark{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:8px;background:#fff1cf;font-weight:400}
+.gap{font-weight:600;font-size:17px;color:var(--good)}
+.gap.short{color:var(--bad)}.gap.over{color:var(--low)}
+.list details{flex:1 1 100%}
+.list summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;font-size:15px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:4px 0 10px;font-size:15px}
+.sum span:nth-child(even){text-align:right;font-weight:500}
+.quote{flex:1 1 100%;font-size:15px}
 
 @media(max-width:940px){
 main{grid-template-columns:minmax(0,1fr);gap:26px;padding:18px 16px 40px;max-width:620px}
@@ -141,7 +160,7 @@ body.door main{align-content:start;padding-top:34vh}
 .line{grid-template-columns:minmax(0,1fr) 44px 108px 44px;gap:4px}
 .line input,.line b{font-size:31px}
 .line h2{font-size:19px}
-.pair{grid-template-columns:1fr}
+.pair,.three{grid-template-columns:1fr}
 .ask{display:block}
 .desk form .btn:not(.list .btn){width:100%}
 .tabs button{padding:0 11px;font-size:15px}
@@ -150,3 +169,4 @@ body.door main{align-content:start;padding-top:34vh}
 .grid small{font-size:13.5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#pumps:not(:empty){margin-top:16px}

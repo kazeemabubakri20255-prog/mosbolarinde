@@ -141,7 +141,7 @@ button,input,select{font:inherit;color:inherit}
     </div></div></div>
     <div class="step" id="tanker"><div class="wrap"><div class="card">
       <h2>Need more than a tankful?</h2>
-      <p>Ask for bulk diesel, petrol or kerosene for generators, building sites and fleets.</p>
+      <p>We deliver bulk diesel, petrol and kerosene to generators, building sites and fleets.</p>
       <a class="btn" href="#supply" style="margin-top:22px">Write an order</a>
     </div></div></div>
   </div>
@@ -318,7 +318,7 @@ button,input,select{font:inherit;color:inherit}
   <div class="wrap">
     <div>
       <h2>Bulk fuel for generators, sites and fleets</h2>
-      <p class="say">Tell us the fuel, the litres and where it's going. Send it on WhatsApp and the station will reply with a price.</p>
+      <p class="say">We deliver in bulk. Tell us the fuel, the litres and where it's going, send it on WhatsApp and the station will reply with a price.</p>
       <blockquote id="msg" aria-live="polite"></blockquote>
     </div>
     <form id="form">
@@ -381,19 +381,19 @@ button,input,select{font:inherit;color:inherit}
 const stations = {
   ibadan: {
     brand: 'Mosbolarinde', place: 'Ibadan', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [7.32568, 3.84582],
-    address: 'Oleyo-Ibadan Road, Ibadan, Oyo State', hours: 'Hours to be confirmed',
+    address: 'Oleyo-Ibadan Road, Ibadan, Oyo State', hours: [8, 22],
     map: 'https://maps.google.com/maps?cid=3097192002214426630',
     prices: { Petrol: 1150, Diesel: 1600, Kerosene: 1950 }, whatsapp: '',
   },
   sotubo: {
     brand: 'Mosbolarinde', place: 'Sotubo', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [6.80778, 3.5895],
-    address: 'Sagamu Road, Sotubo, Ogijo, Ogun State', hours: 'Hours to be confirmed',
+    address: 'Sagamu Road, Sotubo, Ogijo, Ogun State', hours: [8, 22],
     map: 'https://www.google.com/maps/search/?api=1&query=Sotubo+Sagamu+Road+Ogijo+Ogun',
     prices: { Petrol: 1145, Diesel: 1595, Kerosene: 1950 }, whatsapp: '',
   },
   sagamu: {
     brand: 'Efunwape', place: 'Sagamu', livery: 'green', colours: ['#0a6148', '#d3202b'], at: [6.84332, 3.64107],
-    address: '8 Baruwa Street, Sagamu, Ogun State', hours: 'Open 24 hours',
+    address: '8 Baruwa Street, Sagamu, Ogun State', hours: [8, 22],
     map: 'https://maps.google.com/maps?cid=7597384206156815202',
     prices: { Petrol: 1140, Diesel: 1595, Kerosene: 1940 }, whatsapp: '',
   },
@@ -413,7 +413,18 @@ const ago = t => {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
 };
-let places_away;
+const oclock = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
+const lagosHour = t => { const d = new Date(t + 3600000); return d.getUTCHours() + d.getUTCMinutes() / 60; };
+function hoursOf({ hours: [from, to] }) {
+  const h = lagosHour(Date.now());
+  return `${h >= from && h < to ? '<b>Open now</b>' : '<b>Closed now</b>'}${oclock(from)} to ${oclock(to)} every day`;
+}
+// a station you would reach after it shuts
+function shutOnArrival(id, min) {
+  const s = stations[id], h = lagosHour(Date.now() + min * 60000);
+  return s && (h < s.hours[0] || h >= s.hours[1]) ? `${s.place} would be closed when you arrive. It opens from ${oclock(s.hours[0])} to ${oclock(s.hours[1])}.` : '';
+}
+let places_away, onRoad = '';
 function board(changed = []) {
   const s = stations[current];
   $('p-list').innerHTML = Object.entries(s.prices).map(([k, v]) => {
@@ -484,9 +495,13 @@ async function route() {
   $('dock').hidden = false;
   if (map.live) return;
   const n = on.filter(id => id !== from && id !== to).length;
-  $('gps-note').textContent = n ? `You'll pass ${n > 1 ? `${n} of our stations` : 'one of our stations'} on this road.` : '';
+  onRoad = n ? `You'll pass ${n > 1 ? `${n} of our stations` : 'one of our stations'} on this road.` : '';
+  $('gps-note').textContent = `${onRoad} ${shutOnArrival(to, lastMin)}`.trim();
 }
+let lastMin = 0;
 function previewed({ f, playing, km, min }) {
+  lastMin = min;
+  if (!map?.live) $('gps-note').textContent = `${onRoad} ${shutOnArrival($('to').value, min)}`.trim();
   const started = f > 0 && f < 1;
   $('d-time').textContent = 'Time left';
   $('d-when').textContent = f >= 1 ? 'You would arrive' : 'Leave now, arrive by';
@@ -625,10 +640,11 @@ function pick(id, changed) {
 const rows = away => { places_away = away; $('rows').innerHTML = Object.entries(stations).sort(([a], [b]) => away ? away[a] - away[b] : 0).map(([id, s]) => `
   <article class="row" style="--c:${s.colours[0]};--t:${s.colours[1]}">
     <div><h3>${s.place}</h3><span>${s.brand}</span></div>
-    <p>${s.address}</p><p>${away ? `<b>About ${fmt(Math.round(away[id]))} km away</b>` : ''}${s.hours}</p>
+    <p>${s.address}</p><p>${away ? `<b>About ${fmt(Math.round(away[id]))} km away</b>` : ''}${hoursOf(s)}</p>
     <ul class="has">${fuelsAt(s)}</ul><a class="btn" href="${s.map}" target="_blank" rel="noopener">Get directions</a>
   </article>`).join(''); };
 rows();
+setInterval(() => rows(places_away), 60000);
 $('o-station').innerHTML = Object.entries(stations).map(([id, s]) => `<option value="${id}">${s.place} (${s.brand})</option>`).join('');
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => pick(b.dataset.go)));

@@ -23,7 +23,8 @@ export const POST = route(async request => {
       continue;
     }
     if (Number(old[k]) === v) continue;
-    todo.push(['HSET', 'live', k, v, `${station}:priceAt`, now], ['RPUSH', `hist:${station}:${f}`, `${now},${v}`], ['LTRIM', `hist:${station}:${f}`, -400, -1]);
+    todo.push(['HSET', 'live', k, v, `${station}:priceAt`, now], ['RPUSH', `hist:${station}:${f}`, `${now},${v}`], ['LTRIM', `hist:${station}:${f}`, -400, -1],
+      ['RPUSH', `rate:${station}:${f}`, `${now},${v}`], ['LTRIM', `rate:${station}:${f}`, -400, -1]);
     log.push({ t: now, who: user.name, station, fuel: f, what: 'price', from: old[k] ? Number(old[k]) : null, to: v });
   }
   for (const [f, v] of Object.entries(stock ?? {})) {

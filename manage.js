@@ -1,7 +1,7 @@
 const PLACES = { ibadan: 'Ibadan', sotubo: 'Sotubo', sagamu: 'Sagamu' };
 const FUELS = ['Petrol', 'Diesel', 'Kerosene'];
 const WORDS = { yes: 'Available', low: 'Low', no: 'Finished' };
-const TABS = ['all', 'past', 'team', 'safe'];
+const TABS = ['all', 'work', 'past', 'team', 'safe'];
 const DOORS = ['wait', 'login', 'recover', 'setup', 'prices'];
 
 const $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@ const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12
 const light = hour >= 7 && hour < 18 ? 'day' : 'dusk';
 
 const blank = () => ({ prices: {}, stock: {}, costs: {} });
-let user = null, live = {}, costs = {}, at = 'ibadan', drafts = {}, sure = false;
+let user = null, live = {}, costs = {}, work = {}, at = 'ibadan', drafts = {}, sure = false;
 const draft = () => drafts[at] ??= blank();
 
 function el(tag, text, cls) {
@@ -50,8 +50,8 @@ function show(id) {
   document.body.classList.toggle('door', id !== 'prices');
 }
 function leave(why = '') {
-  user = null; live = {}; costs = {}; drafts = {};
-  for (const x of ['fuels', 'grid', 'staff', 'log']) $(x).replaceChildren();
+  user = null; live = {}; costs = {}; work = {}; drafts = {};
+  for (const x of ['fuels', 'grid', 'staff', 'log', 'readings', 'shifts', 'sums', 'pumps']) $(x).replaceChildren();
   document.querySelectorAll('form').forEach(f => f.reset());
   hideCode();
   paint('blue');
@@ -84,6 +84,7 @@ function station(id) {
       ${owner ? `<div class="paid"><label>Cost ₦<input data-k="costs" inputmode="numeric" autocomplete="off" aria-label="What you paid for a litre of ${f.toLowerCase()}" value="${box(cost)}"></label><span></span>${s.prices[f] ? `<button type="button" data-clear aria-label="${d.prices[f] === null ? 'Keep' : 'Clear'} the ${f.toLowerCase()} price">${d.prices[f] === null ? 'Undo' : 'Clear'}</button>` : ''}</div>` : ''}</div>`;
   }).join('');
   ready();
+  if (work[id]) shift();
 }
 function ready() {
   const d = draft(), n = Object.values(d).reduce((sum, x) => sum + Object.keys(x).length, 0);
@@ -145,6 +146,7 @@ $('send').addEventListener('click', async () => {
     station(at);
     tell($('told'), seen ? 'Saved. The website now shows this.' : 'Saved. Only you can see what you paid.');
     if (user.role === 'owner') { grid(); await team(); }
+    if (Object.keys(d.prices).length) await shifts();
   } catch (err) { if (user) { ready(); tell($('told'), err.message, true); } }
 });
 
@@ -197,6 +199,135 @@ async function team() {
     return li;
   }) : [el('li', 'Changes will be listed here.')]);
 }
+const naira = n => `₦${fmt(Math.abs(n))}`;
+const lit = n => `${(n / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })} L`;
+const meter = s => { const n = Number(s.replace(/[,\s]/g, '')); return s.trim() && Number.isFinite(n) ? n : null; };
+const gapWords = n => n < 0 ? `Short by ${naira(n)}` : n ? `Over by ${naira(n)}` : 'Balanced';
+const gapClass = n => n < 0 ? 'gap short' : n ? 'gap over' : 'gap';
+const dayOf = t => new Date(t).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos' });
+
+async function shifts() {
+  Object.assign(work, (await call('shifts')).stations);
+  shift();
+}
+function entry(label, name) {
+  const wrap = el('label'), box = el('input');
+  box.inputMode = 'decimal'; box.autocomplete = 'off'; box.dataset.r = name;
+  box.setAttribute('aria-label', label);
+  wrap.append(box);
+  return wrap;
+}
+function shift() {
+  const owner = user.role === 'owner', { pumps, shifts: past } = work[at], place = PLACES[at];
+  $('closing-at').textContent = `Close a shift at ${place}`;
+  tell($('closing').querySelector('.tell'), '');
+  $('money').hidden = !pumps.length;
+  $('closing-say').textContent = pumps.length
+    ? 'Type the closing meter for each pump you worked on, and leave the others empty. Then count the money.'
+    : owner ? 'Add the pumps below first.' : 'The owner has to add the pumps before you can close a shift.';
+  $('readings').replaceChildren(...pumps.map(p => {
+    const row = el('div', null, 'reading'), who = el('div');
+    row.dataset.id = p.id;
+    who.append(el('b', `${p.name}, ${p.fuel.toLowerCase()}`), el('small', p.priced ? `Opened at ${p.open.toLocaleString('en-NG', { maximumFractionDigits: 2 })}` : 'No price set yet'));
+    const close = entry(`${p.name} ${p.fuel} closing meter`, 'close');
+    close.firstChild.placeholder = 'Closing meter';
+    close.firstChild.disabled = !p.priced;
+    row.append(who, close, ...p.changes.map(c => {
+      const mark = entry(`${p.name} ${p.fuel} meter when the price changed`, 'mark');
+      mark.className = 'mark';
+      mark.prepend(el('span', `Meter when the price became ₦${fmt(c.price)}, ${when(c.t)}`));
+      return mark;
+    }));
+    return row;
+  }));
+
+  $('closed-at').textContent = owner ? `Closings at ${place}` : 'Your closings';
+  $('shifts').replaceChildren(...past.length ? past.map((s, i) => {
+    const li = el('li'), what = el('div', when(s.t)), more = el('details'), sum = el('div', null, 'sum');
+    what.append(el('small', `${s.who}, ${lit(s.litres)}`));
+    const line = (a, b) => sum.append(el('span', a), el('span', b));
+    for (const l of s.lines) for (const p of l.parts) line(`${l.name}, ${l.fuel.toLowerCase()}, ${lit(p.litres)} at ₦${fmt(p.price)}`, naira(Math.round(p.litres * p.price / 100)));
+    line('Should have', naira(s.due)); line('Cash', naira(s.cash)); line('POS', naira(s.pos)); line('Transfer', naira(s.transfer));
+    more.append(el('summary', 'See the details'), sum);
+    li.append(what, el('span', gapWords(s.gap), gapClass(s.gap)));
+    if (s.note) li.append(el('p', `Note: ${s.note}`, 'quote'));
+    li.append(more);
+    if (owner && !i) {
+      const undo = el('button', 'Undo this closing');
+      undo.type = 'button';
+      undo.addEventListener('click', async () => {
+        if (undo.dataset.sure !== '1') { undo.dataset.sure = '1'; undo.textContent = 'Press again to undo it'; return; }
+        try { Object.assign(work, (await call('shifts', 'DELETE', { station: at, id: s.id })).stations); shift(); }
+        catch (err) { undo.textContent = err.message; }
+      });
+      more.append(undo);
+    }
+    return li;
+  }) : [el('li', 'Closed shifts will be listed here.')]);
+
+  $('today').hidden = $('pump').hidden = !owner;
+  if (!owner) return;
+  const now = dayOf(Date.now());
+  const day = Object.keys(PLACES).map(id => work[id].shifts.filter(s => dayOf(s.t) === now)), total = (list, k) => list.reduce((n, s) => n + s[k], 0);
+  const cells = (name, draw) => [el('span', name), ...day.map(list => { const c = el('div'); c.append(list.length ? draw(list) : el('b', 'None yet', 'none')); return c; })];
+  $('sums').replaceChildren(el('span'), ...Object.values(PLACES).map(p => el('span', p)),
+    ...cells('Sold', l => el('b', lit(total(l, 'litres')))),
+    ...cells('Should have', l => el('b', naira(total(l, 'due')))),
+    ...cells('Received', l => el('b', naira(total(l, 'paid')))),
+    // shortages and extras are never netted against each other
+    ...cells('Shortage', l => { const n = l.reduce((sum, s) => sum + Math.min(s.gap, 0), 0); return el('b', n ? naira(n) : 'None', n ? 'no' : 'yes'); }));
+  $('pump-at').textContent = `Pumps at ${place}`;
+  $('pumps').replaceChildren(...pumps.map(p => {
+    const li = el('li'), what = el('div', `${p.name}, ${p.fuel.toLowerCase()}`), cut = el('button', 'Remove', 'cut');
+    what.append(el('small', `Meter at ${p.open.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`));
+    cut.type = 'button';
+    cut.addEventListener('click', async () => {
+      if (cut.dataset.sure !== '1') { cut.dataset.sure = '1'; cut.textContent = 'Press again to remove'; return; }
+      try { await call('pumps', 'DELETE', { id: p.id }); await shifts(); } catch (err) { cut.textContent = err.message; }
+    });
+    li.append(what, cut);
+    return li;
+  }));
+}
+for (const n of ['cash', 'pos', 'transfer']) $('closing').elements[n].addEventListener('input', e => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 9);
+  e.target.value = d ? `₦${fmt(Number(d))}` : '';
+});
+$('closing').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, note = form.querySelector('.tell'), b = form.querySelector('.btn'), f = form.elements;
+  const lines = [], money = n => Number(f[n].value.replace(/\D/g, ''));
+  for (const row of $('readings').children) {
+    const p = work[at].pumps.find(x => x.id === row.dataset.id), box = row.querySelector('[data-r=close]'), marks = [...row.querySelectorAll('[data-r=mark]')];
+    if (!box.value.trim() && marks.every(m => !m.value.trim())) continue;
+    const all = [...marks, box], bad = all.find((x, i) => { const n = meter(x.value), before = i ? meter(all[i - 1].value) : p.open; return n === null || n < before; });
+    if (bad) { bad.focus(); return tell(note, `Check ${p.name}, ${p.fuel.toLowerCase()}. ${bad.value.trim() ? 'This reading is lower than the one before it.' : 'One reading is missing.'}`, true); }
+    lines.push({ id: p.id, at: p.at, close: meter(box.value), marks: marks.map(m => meter(m.value)) });
+  }
+  if (!lines.length) return tell(note, 'Type the closing meter for at least one pump.', true);
+  b.disabled = true;
+  try {
+    const out = await call('shifts', 'POST', { station: at, lines, cash: money('cash'), pos: money('pos'), transfer: money('transfer'), note: f.note.value });
+    Object.assign(work, out.stations);
+    form.reset();
+    shift();
+    const s = out.shift;
+    tell(note, `Shift closed. ${lit(s.litres)} sold, ${naira(s.due)} expected, ${naira(s.paid)} received. ${gapWords(s.gap)}.`, s.gap < 0);
+  } catch (err) { if (user) tell(note, err.message, true); }
+  b.disabled = false;
+});
+$('pump').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, note = form.querySelector('.tell'), f = form.elements;
+  tell(note, '');
+  try {
+    await call('pumps', 'POST', { station: at, name: f.name.value, fuel: f.fuel.value, meter: meter(f.meter.value) });
+    form.reset();
+    await shifts();
+    tell(note, 'Pump added.');
+  } catch (err) { if (user) tell(note, err.message, true); }
+});
+
 function backup(has) {
   $('nudge').hidden = has;
   $('backup-say').textContent = has
@@ -221,7 +352,9 @@ async function open(has = false) {
   const first = user.name.split('.')[0];
   $('hello').textContent = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${first[0].toUpperCase()}${first.slice(1)}`;
   $('me').value = user.name;
-  if (owner) { await team(); grid(); backup(has); tab('all'); }
+  work = (await call('shifts')).stations;
+  if (owner) { await team(); grid(); backup(has); }
+  tab(owner ? 'all' : 'work');
   station(mine[0]);
   show('prices');
 }

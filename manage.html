@@ -62,6 +62,7 @@
     <section class="desk" id="desk">
       <div class="tabs" role="tablist" aria-label="Manager sections">
         <button type="button" role="tab" id="tab-all" aria-controls="all">All stations</button>
+        <button type="button" role="tab" id="tab-work" aria-controls="work">Shifts</button>
         <button type="button" role="tab" id="tab-past" aria-controls="past">Changes</button>
         <button type="button" role="tab" id="tab-team" aria-controls="team">Staff</button>
         <button type="button" role="tab" id="tab-safe" aria-controls="safe">Security</button>
@@ -72,10 +73,41 @@
         <div class="grid" id="grid"></div>
       </div>
 
+      <div role="tabpanel" id="work" aria-labelledby="tab-work" hidden>
+        <div id="today" hidden><h2>Closed today</h2><div class="grid" id="sums"></div></div>
+        <form id="closing">
+          <h2 id="closing-at"></h2>
+          <p id="closing-say"></p>
+          <div id="readings"></div>
+          <div id="money">
+            <div class="three">
+              <label>Cash<input name="cash" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
+              <label>POS<input name="pos" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
+              <label>Transfer<input name="transfer" inputmode="numeric" autocomplete="off" placeholder="₦0"></label>
+            </div>
+            <label>Note, if anything happened<input name="note" maxlength="200" autocomplete="off"></label>
+            <button class="btn">Close this shift</button>
+          </div>
+          <p class="tell" role="status"></p>
+        </form>
+        <div id="closed"><h2 id="closed-at"></h2><ul class="list" id="shifts"></ul></div>
+        <form id="pump" hidden>
+          <h2 id="pump-at"></h2>
+          <p>Add every pump once, with what its meter reads now. After that, each closing becomes the next opening, and staff can't change it.</p>
+          <ul class="list" id="pumps"></ul>
+          <div class="three">
+            <label>Pump name<input name="name" maxlength="24" autocomplete="off" placeholder="Pump 1" required></label>
+            <label>Fuel<select name="fuel"><option>Petrol</option><option>Diesel</option><option>Kerosene</option></select></label>
+            <label>Meter now, in litres<input name="meter" inputmode="decimal" autocomplete="off" required></label>
+          </div>
+          <button class="btn">Add this pump</button><p class="tell" role="status"></p>
+        </form>
+      </div>
+
       <div role="tabpanel" id="past" aria-labelledby="tab-past" hidden><ul class="list" id="log"></ul></div>
 
       <div role="tabpanel" id="team" aria-labelledby="tab-team" hidden>
-        <p>Staff can mark fuel as available, low or finished at their own station. Only you can change prices.</p>
+        <p>Staff can mark fuel as available, low or finished and close shifts at their own station. Only you can change prices.</p>
         <ul class="list" id="staff"></ul>
         <form id="add">
           <h2>Add someone</h2>
