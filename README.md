@@ -1,11 +1,25 @@
 # Mosbolarinde filling stations
 
-Website for the Ibadan, Sotubo and Sagamu stations. Static files, no build step.
+Website for the Ibadan, Sotubo and Sagamu stations. Static pages plus a few Vercel Functions, no build step.
 
 - `index.html` holds the page, styles and the `stations` block (prices, addresses, WhatsApp numbers)
 - `scene.js` is the 3D forecourt, built with three.js
 - `trip.js` is the live trip map, using MapLibre and OpenFreeMap
 - `places.json` and `routes/` hold the towns and the road routes between them. `node scripts/routes.mjs` rebuilds the routes
+- `manage.html` is where the owner changes prices and staff mark fuel as available, low or finished
+- `api/` holds the functions behind it. Data lives in Upstash Redis
+
+## Connecting the live system
+
+1. In Vercel, open the project, then Storage, and add Upstash for Redis. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+2. In Settings, Environment Variables, add `SETUP_KEY`: any secret of 12 or more characters.
+3. Redeploy, open `/manage` and create the owner. The key can be removed afterwards.
+
+Until then the site shows sample prices.
+
+## Access
+
+The owner can change everything. Staff can only change fuel status at their own station. Passwords are stored as scrypt hashes, sessions last 7 days, sign-in attempts are limited, and each change is logged with who made it.
 
 Run it locally with `npx serve .`
 

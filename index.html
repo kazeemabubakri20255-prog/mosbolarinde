@@ -71,6 +71,16 @@ button,input,select{font:inherit;color:inherit}
 .card li span{color:var(--soft);font-weight:400;text-align:right}
 .card li b{font-weight:600;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 .card small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.card li.fuel{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.card li.fuel em{font-style:normal;font-weight:400;font-size:15px;color:var(--soft);display:flex;align-items:center;gap:7px}
+.card li.fuel em::before{content:"";width:9px;height:9px;border-radius:50%;background:#157a45}
+.card li.fuel.low em::before{background:#d98200}.card li.fuel.no em::before{background:#a30f31}
+.card li.fuel i{display:block;font-style:normal;font-weight:400;font-size:15px;color:var(--soft)}
+.card li.fuel.no b{color:var(--soft);text-decoration:line-through}
+.card li.fuel b{align-self:center;border-radius:6px;padding:2px 6px;margin-right:-6px}
+.card li.fuel b.new{animation:fresh 2.6s ease-out}
+@keyframes fresh{from{background:#ffe07a}to{background:transparent}}
+.trend svg{width:100%;height:64px;display:block;overflow:visible}
 .card label{display:block;font-weight:500;margin:20px 0 8px}
 .spend{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .field{width:100%;height:52px;border:1.5px solid #8b96a8;border-radius:10px;background:#fff;padding:0 14px;font-size:17px}
@@ -116,8 +126,9 @@ button,input,select{font:inherit;color:inherit}
     </div></div></div>
     <div class="step" id="prices"><div class="wrap"><div class="card" aria-live="polite">
       <h2>Prices in <span id="p-place"></span></h2>
-      <small>Sample prices per litre until the station confirms</small>
+      <small id="p-note">Sample prices per litre until the station confirms</small>
       <ul id="p-list"></ul>
+      <div class="trend" id="trend" hidden><svg id="t-line" role="img"></svg><small id="t-note"></small></div>
       <label for="amount">What will your money buy?</label>
       <div class="spend"><input class="field" id="amount" inputmode="numeric" autocomplete="off" value="₦20,000" aria-label="Amount in naira"><select class="field" id="kind" aria-label="Fuel"><option>Petrol</option><option>Diesel</option><option>Kerosene</option></select></div>
       <p class="buys" id="buys"></p>
@@ -252,10 +263,21 @@ button,input,select{font:inherit;color:inherit}
       </div>
       <div class="sum" aria-live="polite"><b id="g-litres"></b><p id="g-cost"></p><p class="hint" id="g-hint"></p><button class="btn" type="button" id="g-order">Order this amount</button></div>
     </div>
+    <div class="remind">
+      <div><h3>Remind me before it runs out</h3><p id="r-say"></p></div>
+      <label>Litres in the tank now<input class="field" id="r-have" inputmode="numeric" autocomplete="off" value="200"></label>
+      <div class="acts"><a class="btn" id="r-google" target="_blank" rel="noopener">Add to Google Calendar</a><button class="btn" type="button" id="r-file">Use another calendar</button></div>
+    </div>
   </div>
 </section>
 
 <style>
+.remind{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) auto;gap:18px 32px;align-items:end;margin-top:28px;background:#fff;border-radius:18px;padding:26px 30px 28px}
+.remind h3{font-size:24px}
+.remind p{margin-top:8px;color:var(--soft)}
+.remind label{display:grid;gap:8px;font-weight:500}
+.remind .acts{grid-column:auto;margin:0}
+@media(max-width:1100px){.remind{grid-template-columns:minmax(0,1fr)}.remind .acts{grid-column:1}}
 .places{padding-block:clamp(72px,9vw,140px)}
 .places .top{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
 #near-note{margin-top:14px;color:var(--soft)}
@@ -266,6 +288,10 @@ button,input,select{font:inherit;color:inherit}
 .row h3+span{display:inline-flex;align-items:center;gap:9px;margin-top:8px;font-weight:500}
 .row h3+span::before{content:"";width:30px;height:12px;border-radius:2px;background:linear-gradient(var(--c) 72%,var(--t) 72%)}
 .row p{color:var(--soft)}
+.has{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1;order:9}
+.has li{display:flex;align-items:center;gap:7px;font-size:16px}
+.has li::before{content:"";width:10px;height:10px;border-radius:50%;background:#157a45}
+.has .low::before{background:#d98200}.has .no::before{background:#a30f31}
 .row .btn{background:var(--c)}
 @media(max-width:900px){.row{grid-template-columns:minmax(0,1fr);padding:26px 0}.row .btn{justify-self:start;margin-top:6px}}
 </style>
@@ -343,7 +369,7 @@ button,input,select{font:inherit;color:inherit}
   <div class="foot wrap">
     <div><span class="logo"><svg viewBox="0 0 40 58" aria-hidden="true"><path d="M20 1C24 17 38 27 38 40a18 17 0 0 1-36 0C2 27 16 17 20 1Z" fill="currentColor"/><path d="M20 21C22 30 30 34 30 42a10 9.5 0 0 1-20 0C10 34 18 30 20 21Z" fill="var(--accent)"/></svg>Mosbolarinde</span>
       <p>Mosbolarinde Concepts Nig. Ltd, RC 1359287</p></div>
-    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Trip map</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li></ul>
+    <ul><li><a href="#prices">Prices</a></li><li><a href="#plan">Trip map</a></li><li><a href="#stations">Stations</a></li><li><a href="#supply">Bulk supply</a></li><li><a href="/manage" rel="nofollow">Staff sign in</a></li></ul>
     <p style="margin:0">At the pump: engine off, no smoking, no phone calls.</p>
   </div>
   <div class="draft"><div class="wrap">Preview for the owner. Prices are samples, phone numbers are still to come, and the station is a 3D model until we have photos.</div></div>
@@ -357,19 +383,19 @@ const stations = {
     brand: 'Mosbolarinde', place: 'Ibadan', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [7.32568, 3.84582],
     address: 'Oleyo-Ibadan Road, Ibadan, Oyo State', hours: 'Hours to be confirmed',
     map: 'https://maps.google.com/maps?cid=3097192002214426630',
-    prices: { Petrol: 1390, Diesel: 1750, Kerosene: 1800 }, whatsapp: '',
+    prices: { Petrol: 1150, Diesel: 1600, Kerosene: 1950 }, whatsapp: '',
   },
   sotubo: {
     brand: 'Mosbolarinde', place: 'Sotubo', livery: 'blue', colours: ['#0b4fb0', '#c4183f'], at: [6.80778, 3.5895],
     address: 'Sagamu Road, Sotubo, Ogijo, Ogun State', hours: 'Hours to be confirmed',
     map: 'https://www.google.com/maps/search/?api=1&query=Sotubo+Sagamu+Road+Ogijo+Ogun',
-    prices: { Petrol: 1385, Diesel: 1740, Kerosene: 1800 }, whatsapp: '',
+    prices: { Petrol: 1145, Diesel: 1595, Kerosene: 1950 }, whatsapp: '',
   },
   sagamu: {
     brand: 'Efunwape', place: 'Sagamu', livery: 'green', colours: ['#0a6148', '#d3202b'], at: [6.84332, 3.64107],
     address: '8 Baruwa Street, Sagamu, Ogun State', hours: 'Open 24 hours',
     map: 'https://maps.google.com/maps?cid=7597384206156815202',
-    prices: { Petrol: 1385, Diesel: 1745, Kerosene: 1790 }, whatsapp: '',
+    prices: { Petrol: 1140, Diesel: 1595, Kerosene: 1940 }, whatsapp: '',
   },
 };
 
@@ -381,6 +407,55 @@ const num = s => Math.min(Number(String(s).replace(/\D/g, '')) || 0, 99999999);
 const fmt = n => n.toLocaleString('en-NG');
 let current = 'ibadan', view = null;
 
+const WORDS = { yes: 'available', low: 'running low', no: 'finished' };
+const fuelsAt = s => Object.entries(s.stock ?? {}).map(([f, v]) => `<li class="${v}">${f} ${WORDS[v]}</li>`).join('');
+const ago = t => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+};
+let places_away;
+function board(changed = []) {
+  const s = stations[current];
+  $('p-list').innerHTML = Object.entries(s.prices).map(([k, v]) => {
+    const st = s.stock?.[k];
+    return `<li class="fuel ${st ?? ''}"><span style="text-align:left;color:inherit;font-weight:500">${k}${st ? `<em>${WORDS[st][0].toUpperCase() + WORDS[st].slice(1)}</em>` : ''}${s.confirmed && !s.real.includes(k) ? '<i>Sample price</i>' : ''}</span><b class="${changed.includes(k) ? 'new' : ''}">₦${fmt(v)}</b></li>`;
+  }).join('');
+  $('p-note').textContent = s.confirmed ? `Per litre, updated ${ago(s.at)}` : 'Sample prices per litre until the station confirms';
+}
+async function trend() {
+  const id = current, fuel = $('kind').value;
+  $('trend').hidden = true;
+  if (!stations[id].confirmed) return;
+  const all = await fetch(`/api/history?station=${id}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const pts = all?.[fuel];
+  if (!pts || pts.length < 2 || id !== current || fuel !== $('kind').value) return;
+  $('trend').hidden = false;
+  const svg = $('t-line'), w = svg.clientWidth, h = 64, t0 = pts[0][0], t1 = Date.now();
+  const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const x = t => 4 + (w - 12) * (t - t0) / (t1 - t0 || 1), y = v => 8 + (h - 16) * (1 - (v - lo) / (hi - lo || 1));
+  const d = pts.map(([t, v], i) => i ? `H${x(t).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join('') + `H${w - 8}`;
+  const last = pts.at(-1)[1], by = last - pts.at(-2)[1];
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round"/><circle cx="${w - 8}" cy="${y(last).toFixed(1)}" r="6" fill="var(--accent)"/>`;
+  svg.setAttribute('aria-label', `${fuel} price over time, now ₦${fmt(last)}`);
+  $('t-note').textContent = `${fuel} went ${by < 0 ? 'down' : 'up'} by ₦${fmt(Math.abs(by))} ${ago(pts.at(-1)[0])}. Lowest here ₦${fmt(lo)}, highest ₦${fmt(hi)}.`;
+}
+async function refresh() {
+  if (document.hidden) return;
+  const now = await fetch('/api/state').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!now?.live) return;
+  const changed = [];
+  let any = false;
+  for (const [id, s] of Object.entries(stations)) {
+    const n = now.stations[id];
+    if (!n?.at || n.at === s.at) continue;
+    any = true;
+    for (const [f, p] of Object.entries(n.prices)) if (s.prices[f] !== p) { s.prices[f] = p; if (id === current) changed.push(f); }
+    Object.assign(s, { real: Object.keys(n.prices), stock: n.stock, at: n.at, confirmed: Boolean(n.priceAt) });
+  }
+  if (!any) return board();
+  rows(places_away);
+  pick(current, changed);
+}
 function buys() {
   const litres = num($('amount').value) / stations[current].prices[$('kind').value];
   $('buys').textContent = `${litres.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} litres of ${$('kind').value.toLowerCase()}`;
@@ -466,7 +541,7 @@ let passTimer = 0;
 function passing(id) {
   const s = stations[id];
   $('pass').querySelector('b').textContent = `Passing ${s.brand}, ${s.place}`;
-  $('pass').querySelector('span').textContent = `Petrol ₦${fmt(s.prices.Petrol)}, diesel ₦${fmt(s.prices.Diesel)} a litre`;
+  $('pass').querySelector('span').textContent = s.stock?.Petrol === 'no' ? 'Petrol is finished here right now' : `Petrol ₦${fmt(s.prices.Petrol)}, diesel ₦${fmt(s.prices.Diesel)} a litre`;
   $('pass').classList.add('on');
   clearTimeout(passTimer);
   passTimer = setTimeout(() => $('pass').classList.remove('on'), 4500);
@@ -484,6 +559,20 @@ async function openMap() {
     $('wait').textContent = "The map couldn't load. Check your internet connection and refresh the page.";
   }
 }
+let alarm = null;
+function remind(perDay) {
+  const have = num($('r-have').value), days = have / perDay, warn = Math.max(days - 2, 0);
+  const day = n => new Date(Date.now() + n * 86400000);
+  const say = d => d.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' });
+  const out = day(days), on = day(Math.floor(warn));
+  on.setHours(9, 0, 0, 0);
+  if (on < Date.now()) on.setTime(Date.now() + 3600000);
+  $('r-say').textContent = have ? days < 1 ? 'That is less than a day of fuel. Order now.' : `${fmt(have)} litres will last about ${Math.floor(days)} ${days < 2 ? 'day' : 'days'}, until ${say(out)}. We'll remind you on ${say(on)}.` : 'Type how many litres you have now.';
+  alarm = { on, note: `Your ${gen.fuel.toLowerCase()} should run out around ${say(out)}. Order more: ${location.origin}/#supply` };
+  const z = d => d.toISOString().replace(/[-:]|\.\d+/g, '');
+  alarm.from = z(on); alarm.to = z(new Date(+on + 1800000));
+  $('r-google').href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Order generator fuel')}&dates=${alarm.from}/${alarm.to}&details=${encodeURIComponent(alarm.note)}`;
+}
 function planGen() {
   const kva = +$('kva').value, h = +$('hours').value, d = +$('days').value;
   const fuel = kva <= 5 ? 'Petrol' : 'Diesel';
@@ -495,6 +584,7 @@ function planGen() {
   $('g-litres').innerHTML = `${fmt(litres)}<small>litres</small>`;
   $('g-cost').textContent = `About ${cash(litres * stations[current].prices[fuel])} of ${fuel.toLowerCase()}`;
   $('g-hint').textContent = 'An estimate for a generator at about 70% load.';
+  remind(litres / d);
 }
 function fillUp(naira, litres) {
   $('fuels').scrollIntoView();
@@ -513,31 +603,34 @@ function write() {
   $('msg').textContent = text;
   $('wa').href = `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`;
 }
-function pick(id) {
+function pick(id, changed) {
   const s = stations[current = id];
   document.documentElement.dataset.livery = s.livery;
   document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
   $('p-place').textContent = s.place;
-  $('p-list').innerHTML = Object.entries(s.prices).map(([k, v]) => `<li>${k} <b>₦${fmt(v)}</b></li>`).join('');
+  board(changed);
+  trend();
   $('o-station').value = id;
-  view?.livery(s.livery, s.prices);
+  view?.livery(s.livery, s.prices, s.stock);
   buys();
   planGen();
   write();
 }
 
-const rows = away => { $('rows').innerHTML = Object.entries(stations).sort(([a], [b]) => away ? away[a] - away[b] : 0).map(([id, s]) => `
+const rows = away => { places_away = away; $('rows').innerHTML = Object.entries(stations).sort(([a], [b]) => away ? away[a] - away[b] : 0).map(([id, s]) => `
   <article class="row" style="--c:${s.colours[0]};--t:${s.colours[1]}">
     <div><h3>${s.place}</h3><span>${s.brand}</span></div>
     <p>${s.address}</p><p>${away ? `<b>About ${fmt(Math.round(away[id]))} km away</b>` : ''}${s.hours}</p>
-    <a class="btn" href="${s.map}" target="_blank" rel="noopener">Get directions</a>
+    <ul class="has">${fuelsAt(s)}</ul><a class="btn" href="${s.map}" target="_blank" rel="noopener">Get directions</a>
   </article>`).join(''); };
 rows();
 $('o-station').innerHTML = Object.entries(stations).map(([id, s]) => `<option value="${id}">${s.place} (${s.brand})</option>`).join('');
 
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => pick(b.dataset.go)));
 $('amount').addEventListener('input', e => { const n = num(e.target.value); e.target.value = n ? `₦${fmt(n)}` : ''; buys(); });
-$('kind').addEventListener('input', buys);
+$('kind').addEventListener('input', () => { buys(); trend(); });
+setInterval(refresh, 15000);
+document.addEventListener('visibilitychange', refresh);
 $('fill').addEventListener('click', () => { const n = num($('amount').value); fillUp(n, n / stations[current].prices[$('kind').value]); });
 places = await (await fetch('places.json')).json();
 const options = pick => Object.entries(places).map(([id, p]) => `<option value="${id}"${id === pick ? ' selected' : ''}>${p.name}</option>`).join('');
@@ -562,6 +655,14 @@ $('cam').addEventListener('click', () => {
 });
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); openMap(); } }, { rootMargin: '900px' }).observe($('plan'));
 $('gen').addEventListener('input', planGen);
+$('r-have').addEventListener('input', e => { const n = num(e.target.value); e.target.value = n ? fmt(n) : ''; planGen(); });
+$('r-file').addEventListener('click', () => {
+  const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mosbolarinde//EN', 'BEGIN:VEVENT', `UID:${Date.now()}@mosbolarinde`, `DTSTAMP:${alarm.from}`, `DTSTART:${alarm.from}`, `DTEND:${alarm.to}`,
+    'SUMMARY:Order generator fuel', `DESCRIPTION:${alarm.note.replace(/([,;])/g, '\\$1')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Order generator fuel', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([file], { type: 'text/calendar' })), download: 'generator-fuel.ics' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
 $('g-order').addEventListener('click', () => { $('o-litres').value = fmt(gen.litres); $('o-fuel').value = gen.fuel; write(); $('supply').scrollIntoView(); });
 let dark = false;
 $('night').addEventListener('click', () => {
@@ -604,6 +705,7 @@ function scrolled() {
 addEventListener('scroll', scrolled, { passive: true });
 pick('ibadan');
 scrolled();
+refresh();
 
 let from = null;
 canvas.addEventListener('pointerdown', e => { from = e.clientX; canvas.setPointerCapture(e.pointerId); });
@@ -614,7 +716,7 @@ try {
   const { createStation } = await import('./scene.js');
   const s = stations[current];
   view = await createStation(canvas, s);
-  view.livery(stations[current].livery, stations[current].prices);
+  view.livery(stations[current].livery, stations[current].prices, stations[current].stock);
   view.night(dark);
   view.go(progress(), true);
   canvas.classList.add('ready');

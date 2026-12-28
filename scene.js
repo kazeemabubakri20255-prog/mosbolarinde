@@ -431,7 +431,7 @@ export async function createStation(el, first) {
     if (s < 0) f.rotation.y = Math.PI;
   }
 
-  function drawBoard(v, prices) {
+  function drawBoard(v, prices, stock = {}) {
     const g = board.getContext('2d'), w = board.width;
     g.clearRect(0, 0, w, board.height);
     g.fillStyle = '#fff'; dropPath(g, w / 2, 330, 178);
@@ -445,7 +445,9 @@ export async function createStation(el, first) {
       const y = 960 + i * 330;
       g.fillStyle = '#fff'; g.beginPath(); g.roundRect(20, y, w - 40, 280, 22); g.fill();
       g.fillStyle = '#161a20'; g.textAlign = 'left'; g.font = '600 84px Geologica'; g.fillText(k, 66, y + 168);
-      g.textAlign = 'right'; g.font = '700 150px Geologica'; g.fillText(p.toLocaleString('en-NG'), w - 66, y + 192);
+      g.textAlign = 'right';
+      if (stock[k] === 'no') { g.fillStyle = '#a30f31'; g.font = '700 104px Geologica'; g.fillText('Finished', w - 66, y + 178); }
+      else { g.font = '700 150px Geologica'; g.fillText(p.toLocaleString('en-NG'), w - 66, y + 192); }
     });
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 78px Geologica';
     g.fillText('Lubricants', w / 2, 2130); g.fillText('Super Mart', w / 2, 2250);
@@ -578,14 +580,14 @@ export async function createStation(el, first) {
     wake();
   }
 
-  function livery(id, prices) {
+  function livery(id, prices, stock) {
     const v = LIVERY[id];
     for (const k of ['main', 'trim', 'pump', 'post', 'foot', 'wall']) M[k].color.set(v[k]);
     dropMat.color.set(v.drop);
     shell.color.set(id === 'blue' ? '#f1e8d6' : '#477257');
     for (const k in signs) signs[k].visible = plates[k].visible = k === id;
     low.visible = id === 'blue'; high.visible = id === 'green';
-    drawBoard(v, prices);
+    drawBoard(v, prices, stock);
     renderer.shadowMap.needsUpdate = true;
     wake();
   }
@@ -618,7 +620,7 @@ export async function createStation(el, first) {
     step(t0);
   }
 
-  livery(first.livery, first.prices);
+  livery(first.livery, first.prices, first.stock);
   new ResizeObserver(resize).observe(el);
   resize();
   place();
